@@ -226,6 +226,35 @@ td button{padding:7px 11px}
   grid-template-columns:1fr
  }
 }
+
+.help summary{cursor:pointer;font-weight:bold;color:#b7caff}
+.help p:last-child{margin-bottom:0}
+@media(max-width:700px){
+ .wrap{width:96%;padding-top:16px}
+ .card{padding:12px;min-width:0}
+ h1{font-size:25px}
+ .operations-scroll{overflow:visible}
+ .operations-scroll table,.operations-scroll tbody{display:block;min-width:0;width:100%}
+ .operations-scroll thead{display:none}
+ .operations-scroll tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:12px;margin-bottom:12px;border:1px solid #354665;border-radius:10px}
+ .operations-scroll td{display:block;min-width:0;border:0;padding:0}
+ .operations-scroll td::before{display:block;color:#aab8d1;font-size:12px;margin-bottom:4px}
+ .operations-scroll td:nth-child(1){grid-column:1/-1;font-weight:bold}
+ .operations-scroll td:nth-child(1)::before{content:'Операция № ';display:inline}
+ .operations-scroll td:nth-child(2)::before{content:'Тип операции'}
+ .operations-scroll td:nth-child(3)::before{content:'Сторона'}
+ .operations-scroll td:nth-child(4)::before{content:'Количество'}
+ .operations-scroll td:nth-child(5)::before{content:'Цена'}
+ .operations-scroll td:nth-child(6)::before{content:'Комиссия'}
+ .operations-scroll td:nth-child(7)::before{content:'Валюта комиссии'}
+ .operations-scroll td:nth-child(8)::before{content:'Курс комиссии / Funding'}
+ .operations-scroll td:nth-child(9)::before{content:'Funding'}
+ .operations-scroll td:nth-child(10)::before{content:'Валюта Funding'}
+ .operations-scroll td:nth-child(11){grid-column:1/-1}
+ .operations-scroll td:nth-child(11)::before{content:'Дата / время'}
+ .operations-scroll td:nth-child(12){grid-column:1/-1;text-align:right}
+ .operations-scroll input,.operations-scroll select{font-size:16px;min-width:0}
+}
 </style>
 </head>
 <body>
@@ -233,9 +262,9 @@ td button{padding:7px 11px}
 
 <a href="index.html">← Все калькуляторы</a>
 
-<h1>Криптоторговля</h1>
+<h1>Калькулятор криптоторговли</h1>
 <p class="sub">
-Spot и Futures · несколько бирж · комиссии · Funding · частичные закрытия
+Spot и Futures · комиссии · Funding · частичные закрытия<br>Импорт CSV: Bybit · OKX · Binance · BingX
 </p>
 
 <section class="card controls">
@@ -243,6 +272,15 @@ Spot и Futures · несколько бирж · комиссии · Funding ·
 <button id="csvTab" class="alt">📂 Импорт CSV</button>
 </section>
 
+<details class="card help">
+<summary>Как пользоваться калькулятором</summary>
+<div class="note">
+<p><b>Ручной ввод:</b> выберите биржу, тип торговли и пару. Добавьте операции в хронологическом порядке, укажите количество, цену и комиссии. Для Inverse количество указывается в номинале контрактов в USD.</p>
+<p><b>Импорт CSV:</b> скачайте поддерживаемый отчёт биржи, распакуйте ZIP при необходимости, выберите CSV и торговую пару. Перенесите операции в калькулятор. Отчёт Bybit Inverse о закрытиях отображается отдельно.</p>
+<p><b>Неполная история:</b> для Spot укажите фактический начальный остаток и его среднюю себестоимость. Для фьючерсов расчёт по сделкам предполагает нулевую начальную позицию и односторонний режим.</p>
+<p><b>Комиссии и Funding:</b> комиссия со знаком плюс — расход, минус — возврат. Funding: минус — расход, плюс — доход. Для сторонней валюты укажите курс к валюте котировки. Не все отчёты содержат Funding.</p>
+<p><b>Сохранение:</b> операции сохраняются в браузере. Для резервной копии используйте JSON. Файлы CSV обрабатываются локально.</p>
+</div></details>
 <div id="manualBlock">
 
 <section class="card setup">
@@ -274,6 +312,12 @@ Spot и Futures · несколько бирж · комиссии · Funding ·
 <label>Название сделки
 <input id="tradeName" placeholder="Например: LTC октябрь">
 </label>
+<label class="spot-opening">Начальный остаток Spot (монет)
+<input id="openingQty" type="number" min="0" step="any" value="0">
+</label>
+<label class="spot-opening">Средняя стоимость начального остатка
+<input id="openingAvg" type="number" min="0" step="any" value="0">
+</label>
 
 </section>
 
@@ -286,7 +330,7 @@ Spot и Futures · несколько бирж · комиссии · Funding ·
 </div>
 </div>
 
-<div class="scroll">
+<div class="scroll operations-scroll">
 <table>
 <thead>
 <tr>
@@ -297,7 +341,7 @@ Spot и Futures · несколько бирж · комиссии · Funding ·
 <th>Цена</th>
 <th>Комиссия</th>
 <th>Валюта комиссии</th>
-<th>Курс комиссии*</th>
+<th>Курс комиссии / Funding*</th>
 <th>Funding</th>
 <th>Валюта Funding</th>
 <th>Дата / время</th>
@@ -309,7 +353,8 @@ Spot и Futures · несколько бирж · комиссии · Funding ·
 </div>
 
 <p class="note">
-* Курс комиссии нужен только для сторонней монеты.
+Комиссия: плюс — расход, минус — ребейт (возврат).<br>
+ * Курс комиссии нужен только для сторонней монеты.
 Например, при комиссии в BTC для LTC/USDT укажи стоимость
 1 BTC в USDT на момент операции.
 Для LTC и USDT используется цена самой сделки.
@@ -348,8 +393,20 @@ Funding: <span class="red">− расход</span>,
 <strong id="sCost">—</strong>
 </div>
 <div class="stat">
-<small>Net PnL</small>
+<small>Net PnL (аналитический)</small>
 <strong id="sNet">—</strong>
+</div>
+<div class="stat" id="spotRealizedCard">
+<small>Реализованный результат Spot (по себестоимости)</small>
+<strong id="sRealized">—</strong>
+</div>
+<div class="stat" id="spotBuyFeesCard">
+<small>Комиссии покупок Spot (оценка)</small>
+<strong id="sBuyFees">—</strong>
+</div>
+<div class="stat" id="spotSellFeesCard">
+<small>Комиссии продаж Spot (оценка)</small>
+<strong id="sSellFees">—</strong>
 </div>
 <div class="stat">
 <small>Комиссии по валютам</small>
@@ -381,9 +438,9 @@ Funding: <span class="red">− расход</span>,
 <div id="csvBlock" class="hidden">
 <section class="card">
 
-<h3>Импорт CSV Bybit</h3>
+<h3>Импорт CSV — Bybit / OKX / Binance / BingX</h3>
 <p class="note">
-Поддерживаются Spot Trade History,
+BingX: Spot Account (история ордеров). Binance: Spot, Linear, BTC Inverse (CSV на русском). ZIP предварительно распакуйте. Funding Binance не входит в историю сделок. OKX: Trading History (Spot). Bybit: Spot Trade History,
 USDT Perpetual Trade History и Inverse Contract Closed PnL.
 Файлы обрабатываются в браузере.
 Funding из торговой истории Bybit пока не импортируется:
@@ -558,19 +615,19 @@ function newRow(values={}){
  <option value="funding">Funding</option>
  </select></td>
  <td><select class="side">
- <option value="buy">Buy / Long</option>
- <option value="sell">Sell / Short</option>
+ <option value="buy">${$('type').value==='spot'?'Покупка':'Buy / Long'}</option>
+ <option value="sell">${$('type').value==='spot'?'Продажа':'Sell / Short'}</option>
  </select></td>
  <td><input class="qty" type="number" min="0" step="any"></td>
  <td><input class="price" type="number" min="0" step="any"></td>
- <td><input class="fee" type="number" min="0" step="any"></td>
+ <td><input class="fee" type="number" step="any"></td>
  <td><input class="coin"></td>
  <td><input class="rate" type="number" min="0" step="any"
  placeholder="если нужно"></td>
  <td><input class="fund" type="text" inputmode="decimal"
  placeholder="− расход, + доход"></td>
  <td><input class="fcoin"></td>
- <td><input class="time" type="datetime-local"></td>
+ <td><input class="time" type="datetime-local" step="1" step="1"></td>
  <td><button class="danger remove">×</button></td>`;
 
  const defaults={
@@ -652,6 +709,8 @@ function snapshot(){
   type:$('type').value,
   pair:$('pair').value,
   tradeName:$('tradeName').value,
+  openingQty:$('openingQty').value,
+  openingAvg:$('openingAvg').value,
   rows:getRawRows()
  };
 }
@@ -677,6 +736,8 @@ function restore(data){
   ?data.type:'spot';
  $('pair').value=String(data.pair??'LTC/USDT');
  $('tradeName').value=String(data.tradeName??'');
+ $('openingQty').value=String(data.openingQty??0);
+ $('openingAvg').value=String(data.openingAvg??0);
 
  $('ops').innerHTML='';
 
@@ -705,7 +766,16 @@ function init(){
  save();
 }
 
+function syncTradeUI(){
+ const spot=$('type').value==='spot';
+ document.querySelectorAll('.spot-opening').forEach(el=>el.classList.toggle('hidden',!spot));
+ $('ops').querySelectorAll('.side').forEach(el=>{
+  el.options[0].textContent=spot?'Покупка':'Buy / Long';
+  el.options[1].textContent=spot?'Продажа':'Sell / Short';
+ });
+}
 function calculate(){
+ syncTradeUI();
  try{
   const [base,quote]=currencies();
 
@@ -716,19 +786,29 @@ function calculate(){
   const unit=type==='inverse'?base:quote;
   const rows=getRows();
 
-  let qty=0;
-  let basis=0;
+  const openingQty=number($('openingQty').value);
+  const openingAvg=number($('openingAvg').value);
+  if(!Number.isFinite(openingQty)||openingQty<0||!Number.isFinite(openingAvg)||openingAvg<0)
+   throw Error('Некорректный начальный остаток или его стоимость.');
+  if(type==='spot'&&openingQty>0&&openingAvg<=0)
+   throw Error('Укажи среднюю стоимость начального остатка Spot.');
+  let qty=type==='spot'?openingQty:0;
+  let basis=type==='spot'?openingQty*openingAvg:0;
   let side='';
   let gross=0;
   let feeValue=0;
   let fundingValue=0;
-  let netKnown=true;
+  let feeKnown=true;
+  let fundingKnown=true;
   let tradeCount=0;
   let fundingCount=0;
   let warnings=[];
 
   let accountingPnL=0;
   let accountingKnown=true;
+  let spotBuyFees=0;
+  let spotSellFees=0;
+  let spotFeesKnown=true;
 
   const fees={};
   const funds={};
@@ -744,12 +824,12 @@ function calculate(){
    if(r.coin===quote&&unit===base)
     return r.fee/r.price;
 
-   if(r.rate>0)return r.fee*r.rate;
+   if(r.rate>0)return unit===base?r.fee*r.rate/r.price:r.fee*r.rate;
 
-   netKnown=false;
+   feeKnown=false;
    warnings.push(
     'Строка '+r.index+
-    ': нужен курс '+r.coin+' → '+unit
+    ': нужен курс '+r.coin+' → '+quote
    );
    return 0;
   }
@@ -759,7 +839,16 @@ function calculate(){
 
    if(r.fcoin===unit)return r.funding;
 
-   netKnown=false;
+   if(Number.isFinite(r.price)&&r.price>0){
+    if(r.fcoin===quote&&unit===base)return r.funding/r.price;
+    if(r.fcoin===base&&unit===quote)return r.funding*r.price;
+   }
+   if(r.fcoin!==base&&r.fcoin!==quote&&Number.isFinite(r.rate)&&r.rate>0){
+    if(unit===quote)return r.funding*r.rate;
+    if(unit===base&&Number.isFinite(r.price)&&r.price>0)
+     return r.funding*r.rate/r.price;
+   }
+   fundingKnown=false;
    warnings.push(
     'Строка '+r.index+
     ': Funding в '+r.fcoin+
@@ -791,14 +880,14 @@ function calculate(){
     continue;
    }
 
-   if(!r.qty&&!r.price&&!r.fee)continue;
+   if(r.qty===0&&r.price===0&&r.fee===0)continue;
 
    if(!(r.qty>0&&r.price>0))
     throw Error(
      'Количество и цена должны быть больше нуля, строка '+r.index
     );
 
-   if(!Number.isFinite(r.fee)||r.fee<0)
+   if(!Number.isFinite(r.fee))
     throw Error('Некорректная комиссия, строка '+r.index);
 
    if(r.fee&&!r.coin)
@@ -811,7 +900,13 @@ function calculate(){
    tradeCount++;
 
    addMap(fees,r.coin,r.fee);
-   feeValue+=feeInUnit(r);
+   const convertedFee=feeInUnit(r);
+   feeValue+=convertedFee;
+   if(type==='spot'){
+    if(r.fee&&!(r.coin===unit||(r.coin===base&&unit===quote)||r.rate>0))spotFeesKnown=false;
+    if(r.side==='buy')spotBuyFees+=convertedFee;
+    else spotSellFees+=convertedFee;
+   }
 
    if(type==='spot'){
 
@@ -923,7 +1018,7 @@ function calculate(){
 
   // Spot: Gross без комиссий.
   if(type==='spot'){
-   let q=0,b=0,g=0;
+   let q=openingQty,b=openingQty*openingAvg,g=0;
 
    for(const r of rows){
     if(r.op!=='trade'||!(r.qty>0&&r.price>0))continue;
@@ -956,6 +1051,7 @@ function calculate(){
    ?(type==='inverse'?qty/basis:basis/qty)
    :0;
 
+  const netKnown=feeKnown&&fundingKnown;
   const net=gross-feeValue+fundingValue;
   const qtyUnit=type==='inverse'?'контр.':base;
 
@@ -963,7 +1059,7 @@ function calculate(){
   $('sAvg').textContent=qty>EPS?fmt(avg)+' '+quote:'—';
   $('sGross').textContent=fmt(gross)+' '+unit;
 
-  $('sCost').textContent=netKnown
+  $('sCost').textContent=feeKnown
    ?fmt(feeValue)+' '+unit
    :'Нужен курс';
 
@@ -971,6 +1067,13 @@ function calculate(){
    ?fmt(net)+' '+unit
    :'Нужен курс';
 
+  for(const id of ['spotRealizedCard','spotBuyFeesCard','spotSellFeesCard'])
+   $(id).classList.toggle('hidden',type!=='spot');
+  if(type==='spot'){
+   $('sRealized').textContent=accountingKnown?fmt(accountingPnL)+' '+quote:'Нужен курс';
+   $('sBuyFees').textContent=spotFeesKnown?fmt(spotBuyFees)+' '+quote:'Нужен курс';
+   $('sSellFees').textContent=spotFeesKnown?fmt(spotSellFees)+' '+quote:'Нужен курс';
+  }
   $('sFees').textContent=mapText(fees);
   $('sFund').textContent=mapText(funds);
   $('sCount').textContent=tradeCount;
@@ -996,12 +1099,12 @@ function calculate(){
    <b>Gross PnL:</b> ${fmt(gross)} ${unit}
    <br>
    <b>Стоимость комиссий:</b>
-   ${netKnown?fmt(feeValue)+' '+unit:'нужен курс'}
+   ${feeKnown?fmt(feeValue)+' '+unit:'нужен курс'}
    <br>
    <b>Funding:</b> ${mapText(funds)}
    <br>
    <b>Net PnL:</b>
-   <strong class="${net>=0?'green':'red'}">
+   <strong class="${!netKnown?'':net>=0?'green':'red'}">
    ${netKnown?fmt(net)+' '+unit:'не определён'}
    </strong>
    <br>
@@ -1011,14 +1114,16 @@ function calculate(){
   if(type==='spot'){
    html+=`
     <br>
-    <b>Реализованный результат по себестоимости:</b>
+    <b>Реализованный результат Spot по себестоимости:</b>
     ${accountingKnown?fmt(accountingPnL)+' '+quote:'нужен курс'}
     <br>
     <span class="note">
-    Net PnL — аналитическая оценка:
-    торговая прибыль минус рыночная стоимость всех комиссий.
-    Реализованный результат по себестоимости отдельно
-    учитывает списание монет из остатка.
+    Реализованный результат относится только к проданным монетам
+    и учитывает их себестоимость (включая комиссии приобретения,
+    заложенные в среднюю цену) и комиссии продажи.
+    Net PnL — отдельная аналитическая оценка, которая вычитает
+    стоимость всех комиссий, в том числе за ещё не проданные монеты.
+    Поэтому он может отличаться от реализованного результата.
     Эти показатели нельзя складывать.
     </span>
    `;
@@ -1043,6 +1148,8 @@ function calculate(){
   $('result').innerHTML=html;
 
  }catch(e){
+  for(const id of ['sQty','sAvg','sGross','sCost','sNet','sRealized','sBuyFees','sSellFees','sFees','sFund','sCount','sSide']) $(id).textContent='—';
+  for(const id of ['spotRealizedCard','spotBuyFeesCard','spotSellFeesCard']) $(id).classList.toggle('hidden',$('type').value!=='spot');
   $('result').textContent='Ошибка: '+e.message;
  }
 }
@@ -1172,7 +1279,7 @@ let csvParsed=null;
 
 function csvDate(v){
  const m=String(v||'').match(
-  /^(\d{4}-\d\d-\d\d)[ T](\d\d:\d\d)/
+  /^(\d{4}-\d\d-\d\d)[ T](\d\d:\d\d(?::\d\d)?)/
  );
  return m?m[1]+'T'+m[2]:'';
 }
@@ -1323,11 +1430,90 @@ function bybitCsv(text){
  return {result,spot,skippedFunding,invalid};
 }
 
+function okxCsv(text){
+ const data=parseCsv(text).map(r=>r.map(v=>v.replace(/^\uFEFF/,'').trim()));
+ const hi=data.findIndex(r=>['id','Order id','Trade Type','Symbol','Action','Amount','Filled Price','Fee','Fee Unit','Balance Unit','Balance Change','Time'].every(k=>r.includes(k)));
+ if(hi<0)throw Error('Неизвестный формат OKX Trading History.');
+ const h=data[hi], get=(r,k)=>r[h.indexOf(k)]??'';
+ const zone=data.slice(0,hi).flat().find(v=>v.startsWith('Time Zone:'))?.slice(10).trim()||'часовой пояс не указан';
+ const groups=new Map(), result=[]; let invalid=0, skipped=0;
+ for(const r of data.slice(hi+1)){
+  if(get(r,'Trade Type')!=='Spot'){skipped++;continue;}
+  const id=get(r,'id');
+  if(!/^\d+$/.test(id)){invalid++;continue;}
+  const key=['Order id','Time','Symbol','Filled Price'].map(k=>get(r,k)).join('|');
+  if(!groups.has(key))groups.set(key,[]);
+  groups.get(key).push(r);
+ }
+ for(const group of groups.values()){
+  group.sort((a,b)=>BigInt(get(a,'id'))<BigInt(get(b,'id'))?-1:1);
+  for(let i=0;i<group.length;i+=2){const rows=group.slice(i,i+2);
+  const a=rows[0], symbol=get(a,'Symbol'), parts=symbol.split('-');
+  if(parts.length!==2||rows.length!==2||!rows.every(r=>['Symbol','Order id','Time','Filled Price'].every(k=>get(r,k)===get(a,k)))){invalid+=rows.length;continue;}
+  const [base,quote]=parts, b=rows.find(r=>get(r,'Balance Unit')===base), q=rows.find(r=>get(r,'Balance Unit')===quote);
+  if(!b||!q){invalid+=rows.length;continue;}
+  const side=get(b,'Action').toLowerCase(), qty=number(get(b,'Amount')), price=number(get(b,'Filled Price'));
+  const bf=number(get(b,'Fee')), qf=number(get(q,'Fee'));
+  const near=(x,y)=>Math.abs(x-y)<=Math.max(2e-8,Math.abs(y)*1e-7);
+  const sign=side==='buy'?1:-1;
+  if(!['buy','sell'].includes(side)||get(q,'Action').toLowerCase()===(side)||!(qty>0&&price>0)||![bf,qf].every(Number.isFinite)||(bf&&qf)||Math.abs(number(get(q,'Amount'))-qty*price)>qty*0.000000005+1e-8||!near(number(get(b,'Balance Change')),sign*qty+bf)||!near(number(get(q,'Balance Change')),-sign*number(get(q,'Amount'))+qf)){invalid+=rows.length;continue;}
+  const timestamp=get(b,'Time');
+  result.push({pair:base+'/'+quote,mode:'spot',timestamp,id:get(b,'id'),row:{op:'trade',side,qty:String(qty),price:String(price),fee:String(-(bf||qf)),coin:bf?get(b,'Fee Unit'):qf?get(q,'Fee Unit'):quote,rate:'',fund:'',fcoin:quote,time:csvDate(timestamp)}});
+ }
+ }
+ result.sort((a,b)=>a.timestamp.localeCompare(b.timestamp)||(BigInt(a.id)<BigInt(b.id)?-1:1));
+ return {result,spot:true,exchange:'OKX',zone,skippedFunding:0,invalid,skipped};
+}
+function binanceCsv(text,filename=''){
+ const data=parseCsv(text).map(r=>r.map(v=>v.trim()));
+ const hi=data.findIndex(r=>r.includes('Время')&&r.includes('Комиссия')&&(r.includes('Пара')||r.includes('Символ')));
+ if(hi<0)throw Error('Неизвестный формат Binance.');
+ const h=data[hi], get=(r,k)=>r[h.indexOf(k)]??'', spot=h.includes('Пара'), result=[]; let invalid=0;
+ const amount=v=>{const m=v.match(/^([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)\s*([A-Z0-9]+)$/);return m?[Number(m[1]),m[2]]:[NaN,''];};
+ for(const r of data.slice(hi+1)){
+  const symbol=get(r,spot?'Пара':'Символ'), timestamp=get(r,'Время'), side=get(r,'Сторона').toLowerCase(), price=number(get(r,'Цена'));
+  let qty,base,quote,mode=spot?'spot':'linear';
+  const [fee,coin]=amount(get(r,'Комиссия'));
+  if(spot){[qty,base]=amount(get(r,'Исполнено')); [,quote]=amount(get(r,'Сумма')); if(base+quote!==symbol){invalid++;continue;}}
+  else {qty=number(get(r,'Количество')); const inv=symbol.match(/^([A-Z0-9]+)USD_(PERP|\d{6})$/);
+   if(inv){mode='inverse';base=inv[1];quote='USD'; if(base!=='BTC'){invalid++;continue;} qty*=100;}
+   else {quote=['USDT','USDC','BUSD'].find(q=>symbol.endsWith(q));base=quote?symbol.slice(0,-quote.length):'';}
+  }
+  if(!base||!quote||!['buy','sell'].includes(side)||!(qty>0&&price>0)||!Number.isFinite(fee)||!coin||!csvDate(timestamp)){invalid++;continue;}
+  result.push({pair:base+'/'+quote,group:mode==='inverse'?symbol:base+'/'+quote,mode,timestamp,pnl:spot?null:number(get(r,'Реализованная прибыль')),row:{op:'trade',side,qty:String(qty),price:String(price),fee:String(fee),coin,rate:'',fund:'',fcoin:mode==='inverse'?base:quote,time:timestamp.replace(' ','T')}});
+ }
+ result.sort((a,b)=>a.timestamp.localeCompare(b.timestamp));
+ return {result,spot,exchange:'Binance',zone:filename.match(/UTC[+-]\d+(?::\d+)?/)?.[0]||'не указан',skippedFunding:0,invalid};
+}
+function bingxSpotCsv(text){
+ const data=parseCsv(text).map(r=>r.map(v=>v.trim()));
+ const keys=['Order No.','Time(Asia/Shanghai)','Pair','Type','Price','Amount','Order Value','Fee','Fee Coin'];
+ const hi=data.findIndex(r=>keys.every(k=>r.includes(k)));
+ if(hi<0)throw Error('Неизвестный формат BingX Spot.');
+ const h=data[hi], get=(r,k)=>r[h.indexOf(k)]??'', result=[]; let invalid=0;
+ for(const r of data.slice(hi+1)){
+  const pair=get(r,'Pair'), side=get(r,'Type').toLowerCase(), timestamp=get(r,'Time(Asia/Shanghai)'), coin=get(r,'Fee Coin');
+  const qty=Number(get(r,'Amount')), price=Number(get(r,'Price')), fee=-Number(get(r,'Fee')), value=Number(get(r,'Order Value'));
+  if(!/^[A-Z0-9]+\/[A-Z0-9]+$/.test(pair)||!['buy','sell'].includes(side)||!csvDate(timestamp)||!get(r,'Fee')||!coin||![qty,price,fee,value].every(Number.isFinite)||!(qty>0&&price>0&&value>0)||Math.abs(qty*price-value)>Math.max(1e-8,value*1e-7)){invalid++;continue;}
+  result.push({pair,mode:'spot',timestamp,row:{op:'trade',side,qty:String(qty),price:String(price),fee:String(fee),coin,rate:'',fund:'',fcoin:pair.split('/')[1],time:csvDate(timestamp)}});
+ }
+ result.sort((a,b)=>a.timestamp.localeCompare(b.timestamp));
+ return {result,spot:true,exchange:'BingX',zone:'UTC+8 (Asia/Shanghai)',skippedFunding:0,invalid};
+}
+function csvGroup(x){return x.group||x.pair;}
+function detectCsv(text,filename){
+ const data=parseCsv(text);
+ if(data.some(r=>r.includes('Time(Asia/Shanghai)')&&r.includes('Order Value')&&r.includes('Fee Coin')))return bingxSpotCsv(text);
+ if(data.some(r=>r.includes('Время')&&r.includes('Комиссия')&&(r.includes('Пара')||r.includes('Символ'))))return binanceCsv(text,filename);
+ if(data.some(r=>r.includes('Trade Type')&&r.includes('Balance Unit')&&r.includes('Order id')))return okxCsv(text);
+ return {...bybitCsv(text),exchange:'Bybit',zone:'UTC'};
+}
+
 function refreshCsvPreview(){
  if(!csvParsed)return;
 
  const pair=$('csvPair').value;
- const selected=csvParsed.result.filter(x=>x.pair===pair);
+ const selected=csvParsed.result.filter(x=>csvGroup(x)===pair);
 
  $('inverseReport').classList.toggle(
   'hidden',!csvParsed.inverse
@@ -1406,7 +1592,7 @@ function refreshCsvPreview(){
   (selected[0]?.timestamp||'—')+
   ' — '+
   (selected[selected.length-1]?.timestamp||'—')+
-  '. Время указано в UTC (Bybit).';
+  '. Время отчёта: '+csvParsed.zone+' ('+csvParsed.exchange+').'+(csvParsed.exchange==='Binance'&&!csvParsed.spot?' Funding не включён. PnL биржи: '+fmt(selected.reduce((a,x)=>a+x.pnl,0))+' '+(selected[0].mode==='inverse'?selected[0].pair.split('/')[0]:selected[0].pair.split('/')[1])+'. Расчёт по сделкам предполагает нулевую начальную позицию и односторонний режим; при неполной истории или Hedge Mode может отличаться.':'');
 }
 
 $('csvPair').onchange=refreshCsvPreview;
@@ -1420,14 +1606,14 @@ $('readCsv').onclick=async()=>{
  }
 
  try{
-  csvParsed=bybitCsv(await file.text());
+  csvParsed=detectCsv(await file.text(),file.name);
 
   if(!csvParsed.result.length){
    throw Error('Не найдено подходящих торговых исполнений.');
   }
 
   const pairs=[
-   ...new Set(csvParsed.result.map(x=>x.pair))
+   ...new Set(csvParsed.result.map(csvGroup))
   ];
 
   $('csvPair').innerHTML='';
@@ -1440,9 +1626,9 @@ $('readCsv').onclick=async()=>{
   }
 
   $('csvInfo').textContent=
-   'Прочитано сделок: '+csvParsed.result.length+
+   csvParsed.exchange+' · Прочитано сделок: '+csvParsed.result.length+
    '. Funding пропущено: '+csvParsed.skippedFunding+
-   '. Некорректных строк: '+csvParsed.invalid+'.';
+   '. Некорректных строк: '+csvParsed.invalid+'. Прочих строк пропущено: '+(csvParsed.skipped||0)+'.';
 
   $('csvPreview').classList.remove('hidden');
   refreshCsvPreview();
@@ -1458,7 +1644,7 @@ $('applyCsv').onclick=()=>{
  if(!csvParsed)return;
 
  const pair=$('csvPair').value;
- const selected=csvParsed.result.filter(x=>x.pair===pair);
+ const selected=csvParsed.result.filter(x=>csvGroup(x)===pair);
 
  if(!selected.length)return;
 
@@ -1477,10 +1663,12 @@ $('applyCsv').onclick=()=>{
   '? Перед заменой при необходимости сохрани JSON.'
  ))return;
 
- $('type').value=csvParsed.spot?'spot':'linear';
- $('pair').value=pair;
- $('exchange').value='Bybit';
- $('tradeName').value='Bybit CSV '+pair;
+ $('type').value=selected[0].mode;
+ $('pair').value=selected[0].pair;
+ $('exchange').value=csvParsed.exchange;
+ $('tradeName').value=csvParsed.exchange+' CSV '+pair;
+ $('openingQty').value='0';
+ $('openingAvg').value='0';
 
  $('ops').innerHTML='';
 

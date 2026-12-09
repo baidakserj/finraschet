@@ -255,6 +255,9 @@ td button{padding:7px 11px}
  .operations-scroll td:nth-child(12){grid-column:1/-1;text-align:right}
  .operations-scroll input,.operations-scroll select{font-size:16px;min-width:0}
 }
+#closedSummary{font-size:24px;font-weight:700;margin:10px 0;overflow-wrap:anywhere}
+#spotPosition h3{margin-top:20px}
+#spotPosition .stats{margin-bottom:8px}
 </style>
 </head>
 <body>
@@ -321,6 +324,23 @@ Spot и Futures · комиссии · Funding · частичные закры�
 
 </section>
 
+<section class="card" id="financialBlock">
+<div class="grid">
+<label>Валюта отображения<select id="displayCurrency"><option value="USD">USD</option><option value="RUB">RUB</option><option value="EUR">EUR</option><option value="native">Валюта расчёта</option></select></label>
+<label id="rateLabel">Курс: 1 <span id="conversionUnit">BTC</span> в выбранной валюте<input id="displayRate" type="number" min="0" step="any" placeholder="Укажи курс вручную"></label>
+<label class="hidden">Дата курса (необязательно)<input id="rateDate" type="datetime-local"></label>
+<label id="marginLabel"><span id="marginCaption">Маржа / капитал для ROE (необязательно)</span><input id="marginCapital" type="number" min="0" step="any" placeholder="Для ROE"></label>
+</div>
+<div id="spotPosition" class="hidden"><h3>Текущий остаток Spot</h3><div class="stats"><div class="stat"><small>Количество монет</small><strong id="spotQty">—</strong></div><div class="stat"><small>Средняя себестоимость с комиссиями</small><strong id="spotAvg">—</strong></div><div class="stat"><small>Себестоимость остатка</small><strong id="spotBasis">—</strong></div></div></div><div id="openPanel"><h3>Текущая позиция</h3><p id="positionIdentity" class="note"></p><label id="markField"><span id="markLabel">Текущая цена</span><input id="markPrice" type="number" min="0" step="any" placeholder="Введи актуальную цену"></label><p id="priceWarning" class="warning"></p><div id="heroResult" style="font-size:30px;font-weight:bold;margin:12px 0"></div><div class="stats" id="openStats"></div><details id="openDetails" class="hidden"><summary>Подробности текущей позиции</summary><div class="stats" id="openExtra"></div></details><p id="breakEvenNote" class="note">Итог при закрытии и безубыток учитывают уже начисленные комиссии, Funding и частичные закрытия, но не будущую комиссию закрытия и будущий Funding. Цена вводится вручную.</p></div><h3 id="historyHeading">Завершённые сделки</h3><div id="closedSummary"></div><div id="closedCycles" class="note"></div>
+<details id="historyDetails"><summary>Подробности всей истории и ROE</summary><div class="stats">
+<div class="stat"><small>Валовая доходность закрытий</small><strong id="fGrossPct">—</strong></div>
+<div class="stat"><small id="netPctLabel">Чистая доходность завершённых сделок</small><strong id="fNetPct">—</strong></div>
+<div class="stat"><small>Результат истории без переоценки остатка</small><strong id="fProfit">—</strong></div>
+<div class="stat"><small>Все комиссии</small><strong id="fFees">—</strong></div>
+<div class="stat"><small>Funding (нетто)</small><strong id="fFunding">—</strong></div>
+<div class="stat" id="roeCard"><small>ROE по указанному капиталу</small><strong id="fRoe">—</strong></div>
+</div><p class="note" id="fNote"></p>
+</details></section>
 <section class="card">
 <div class="controls" style="justify-content:space-between">
 <strong>Операции</strong>
@@ -330,7 +350,7 @@ Spot и Futures · комиссии · Funding · частичные закры�
 </div>
 </div>
 
-<div class="scroll operations-scroll">
+<div class="controls"><label>Показать <select id="opFilter"><option value="all">Все</option><option value="trade">Сделки</option><option value="funding">Funding</option></select></label><button id="foldOps" class="alt" type="button">Свернуть таблицу</button></div><div class="scroll operations-scroll" id="opTable">
 <table>
 <thead>
 <tr>
@@ -375,6 +395,7 @@ Funding: <span class="red">− расход</span>,
 <span id="saveStatus">Автосохранение включено</span>
 </section>
 
+<details class="card"><summary>Подробные технические расчёты</summary>
 <div class="stats">
 <div class="stat">
 <small>Остаток позиции</small>
@@ -432,7 +453,7 @@ Funding: <span class="red">− расход</span>,
 Добавь операции и нажми «Рассчитать».
 </div>
 </section>
-
+</details>
 </div>
 
 <div id="csvBlock" class="hidden">
@@ -443,9 +464,7 @@ Funding: <span class="red">− расход</span>,
 BingX: Spot Account (история ордеров). Binance: Spot, Linear, BTC Inverse (CSV на русском). ZIP предварительно распакуйте. Funding Binance не входит в историю сделок. OKX: Trading History (Spot). Bybit: Spot Trade History,
 USDT Perpetual Trade History и Inverse Contract Closed PnL.
 Файлы обрабатываются в браузере.
-Funding из торговой истории Bybit пока не импортируется:
-в отчёте встречаются парные проводки,
-их нельзя считать дважды.
+Funding Bybit поддерживается в распознаваемых форматах торговой истории.
 </p>
 
 <label>CSV-файл
@@ -647,7 +666,7 @@ function newRow(values={}){
 
  for(const [key,value] of Object.entries(row)){
   const el=tr.querySelector('.'+key);
-  if(el)el.value=value??'';
+  if(el)el.value=['fee','fund','qty','price','rate'].includes(key)&&value!==''&&Number.isFinite(number(value))?number(value).toLocaleString('en-US',{useGrouping:false,maximumFractionDigits:20}):value??'';
  }
 
  tr.querySelector('.remove').onclick=()=>{
@@ -662,10 +681,13 @@ function newRow(values={}){
  return tr;
 }
 
+function filterOps(){const f=$('opFilter').value; const rows=[...$('ops').children]; rows.forEach(tr=>tr.style.display=f==='all'||tr.querySelector('.op').value===f?'':'none'); for(const o of $('opFilter').options){o.textContent=({all:'Все',trade:'Сделки',funding:'Funding'})[o.value]+' ('+rows.filter(tr=>o.value==='all'||tr.querySelector('.op').value===o.value).length+')';}}
+$('opFilter').onchange=filterOps; $('foldOps').onclick=()=>{const h=$('opTable').classList.toggle('hidden');$('foldOps').textContent=h?'Развернуть таблицу':'Свернуть таблицу';};
 function renumber(){
  [...$('ops').children].forEach((tr,i)=>{
   tr.querySelector('.idx').textContent=i+1;
  });
+ filterOps();
 }
 
 function getRawRows(){
@@ -711,6 +733,7 @@ function snapshot(){
   tradeName:$('tradeName').value,
   openingQty:$('openingQty').value,
   openingAvg:$('openingAvg').value,
+  displayCurrency:$('displayCurrency').value,displayRate:$('displayRate').value,rateDate:$('rateDate').value,marginCapital:$('marginCapital').value,
   rows:getRawRows()
  };
 }
@@ -725,6 +748,7 @@ function save(){
 }
 
 function restore(data){
+ lastContext=null; $('markPrice').value='';
  if(!data||typeof data!=='object'||!Array.isArray(data.rows))
   throw Error('Неверный формат резервной копии.');
 
@@ -739,6 +763,7 @@ function restore(data){
  $('openingQty').value=String(data.openingQty??0);
  $('openingAvg').value=String(data.openingAvg??0);
 
+ for(const id of ['displayCurrency','displayRate','rateDate','marginCapital']) $(id).value=data[id]??(id==='displayCurrency'?'USD':'');
  $('ops').innerHTML='';
 
  for(const row of data.rows){
@@ -774,8 +799,12 @@ function syncTradeUI(){
   el.options[1].textContent=spot?'Продажа':'Sell / Short';
  });
 }
+let lastContext=null;
 function calculate(){
- syncTradeUI();
+ syncTradeUI(); filterOps();
+ const [cb,cq]=currencies(); const ctx={pair:cb+'/'+cq,unit:$('type').value==='inverse'?cb:cq,display:$('displayCurrency').value,type:$('type').value};
+ if(lastContext){if(ctx.unit!==lastContext.unit||ctx.display!==lastContext.display){$('displayRate').value='';$('rateDate').value='';} if(ctx.pair!==lastContext.pair||ctx.type!==lastContext.type){$('markPrice').value='';$('marginCapital').value='';}} lastContext=ctx;
+ $('conversionUnit').textContent=ctx.unit||'—'; $('marginLabel').classList.toggle('hidden',ctx.type==='spot'); $('roeCard').classList.toggle('hidden',ctx.type==='spot'); $('rateLabel').classList.toggle('hidden',ctx.display==='native'||ctx.display===ctx.unit); $('spotPosition').classList.add('hidden'); $('closedSummary').classList.remove('red','green'); $('openPanel').classList.toggle('hidden',ctx.type==='spot'); $('openStats').innerHTML=''; $('openExtra').innerHTML=''; $('openDetails').classList.add('hidden'); $('closedCycles').textContent=''; $('closedSummary').textContent=''; $('heroResult').textContent=''; $('priceWarning').textContent='';
  try{
   const [base,quote]=currencies();
 
@@ -790,12 +819,13 @@ function calculate(){
   const openingAvg=number($('openingAvg').value);
   if(!Number.isFinite(openingQty)||openingQty<0||!Number.isFinite(openingAvg)||openingAvg<0)
    throw Error('Некорректный начальный остаток или его стоимость.');
-  if(type==='spot'&&openingQty>0&&openingAvg<=0)
+  if(type==='spot'&&openingQty>0&&openingAvg<=0&&openingQty>0.000001)
    throw Error('Укажи среднюю стоимость начального остатка Spot.');
   let qty=type==='spot'?openingQty:0;
   let basis=type==='spot'?openingQty*openingAvg:0;
   let side='';
   let gross=0;
+  let cycle={gross:0,fee:0,fund:0,cost:0,start:""}, completed=[], orphan=0;
   let feeValue=0;
   let fundingValue=0;
   let feeKnown=true;
@@ -803,8 +833,9 @@ function calculate(){
   let tradeCount=0;
   let fundingCount=0;
   let warnings=[];
+  if(type==='spot'&&openingQty>0&&openingAvg===0)warnings.push('Микроостаток с неизвестной себестоимостью принят за нулевую стоимость; прибыль приблизительная.');
 
-  let accountingPnL=0;
+  let accountingPnL=0, closedCost=0, grossCost=0;
   let accountingKnown=true;
   let spotBuyFees=0;
   let spotSellFees=0;
@@ -874,7 +905,7 @@ function calculate(){
 
     if(r.funding){
      addMap(funds,r.fcoin,r.funding);
-     fundingValue+=fundingInUnit(r);
+     const fv=fundingInUnit(r); fundingValue+=fv; if(qty>EPS)cycle.fund+=fv;else orphan+=fv;
      fundingCount++;
     }
     continue;
@@ -932,7 +963,7 @@ function calculate(){
      if(used>qty+EPS)
       throw Error(
        'Продажа и комиссия превышают остаток, строка '+
-       r.index+'. Доступно '+fmt(qty)+' '+base
+       r.index+'. Доступно '+fmt(qty)+' '+base+'. Не хватает '+fmt(used-qty,12)+' '+base+'. Проверь точность CSV и начальный остаток; не изменяй фактические сделки.'
       );
 
      const avg=basis/qty;
@@ -942,6 +973,7 @@ function calculate(){
      let proceeds=r.qty*r.price;
      if(r.coin===quote)proceeds-=r.fee;
 
+     closedCost+=used*avg;
      accountingPnL+=proceeds-used*avg;
 
      if(r.fee&&r.coin!==base&&r.coin!==quote){
@@ -966,6 +998,7 @@ function calculate(){
    let remaining=r.qty;
 
    if(qty<EPS){
+    cycle={gross:0,fee:convertedFee,fund:0,cost:0,start:r.time};
     qty=remaining;
     side=incoming;
     basis=type==='inverse'
@@ -973,6 +1006,7 @@ function calculate(){
      :remaining*r.price;
 
    }else if(side===incoming){
+    cycle.fee+=convertedFee;
     qty+=remaining;
     basis+=type==='inverse'
      ?remaining/r.price
@@ -994,7 +1028,8 @@ function calculate(){
       :closed*(avg-r.price);
     }
 
-    gross+=pnl;
+    gross+=pnl; cycle.gross+=pnl; cycle.fee+=convertedFee*closed/r.qty;
+    const partCost=type==='inverse'?closed/avg:closed*avg; grossCost+=partCost; cycle.cost+=partCost;
 
     basis*=1-closed/qty;
     qty-=closed;
@@ -1003,10 +1038,11 @@ function calculate(){
     if(qty<EPS){
      qty=0;
      basis=0;
-     side='';
+     side=''; completed.push({...cycle,end:r.time}); cycle={gross:0,fee:0,fund:0,cost:0,start:''};
     }
 
     if(remaining>EPS){
+     cycle={gross:0,fee:convertedFee*remaining/r.qty,fund:0,cost:0,start:r.time};
      qty=remaining;
      side=incoming;
      basis=type==='inverse'
@@ -1033,6 +1069,7 @@ function calculate(){
       );
 
      const avg=b/q;
+     grossCost+=r.qty*avg;
      g+=r.qty*(r.price-avg);
      b-=r.qty*avg;
      q-=r.qty;
@@ -1053,7 +1090,7 @@ function calculate(){
 
   const netKnown=feeKnown&&fundingKnown;
   const net=gross-feeValue+fundingValue;
-  const qtyUnit=type==='inverse'?'контр.':base;
+  const qtyUnit=type==='inverse'?'USD (номинал)':base;
 
   $('sQty').textContent=fmt(qty,8)+' '+qtyUnit;
   $('sAvg').textContent=qty>EPS?fmt(avg)+' '+quote:'—';
@@ -1146,11 +1183,60 @@ function calculate(){
   }
 
   $('result').innerHTML=html;
+  const profit=type==='spot'?accountingPnL:net;
+  const known=type==='spot'?accountingKnown:netKnown;
+  const denom=type==='spot'?closedCost:grossCost;
+  const currency=$('displayCurrency').value;
+  const autoRate=qty>EPS&&type==='inverse'&&currency===quote&&number($('markPrice').value)>0; const sameRate=currency==='native'||currency===unit; const rate=sameRate?1:autoRate?number($('markPrice').value):number($('displayRate').value); $('rateLabel').classList.toggle('hidden',sameRate||autoRate||(type==='inverse'&&currency===quote&&qty>EPS)); $('markLabel').textContent='Текущая цена '+base+' в '+quote; $('historyHeading').textContent=type==='spot'?'Результат продаж Spot':'Завершённые сделки'; $('closedSummary').textContent=type==='spot'?(known&&rate>0?fmt(profit*rate, currency==='native'?10:2)+' '+(currency==='native'?unit:currency):'Укажи курс для пересчёта') : ''; $('heroResult').textContent=''; $('priceWarning').textContent='';
+  $('conversionUnit').textContent=unit; $('marginCaption').textContent='Маржа / капитал для ROE в '+unit+' (необязательно)';
+   if(type==='spot'){
+    $('spotPosition').classList.toggle('hidden',qty<=EPS);
+    $('spotQty').textContent=fmt(qty,8)+' '+base;
+    $('spotAvg').textContent=accountingKnown?fmt(avg)+' '+quote:'Нужен курс';
+    $('spotBasis').textContent=accountingKnown?fmt(basis)+' '+quote:'Нужен курс';
+    $('closedSummary').textContent=closedCost<=0?'Продаж пока нет':!known?'Нужен курс комиссии':(rate>0?fmt(profit*rate,currency==='native'?10:2)+' '+(currency==='native'?unit:currency):fmt(profit)+' '+unit+' (укажи курс пересчёта)')+' · '+fmt(100*profit/closedCost,2)+' %';
+    $('closedSummary').classList.toggle('red',known&&closedCost>0&&profit<0);
+    $('closedSummary').classList.toggle('green',known&&closedCost>0&&profit>0);
+   }
+  $('marginLabel').classList.toggle('hidden',type==='spot');
+  $('roeCard').classList.toggle('hidden',type==='spot');
+  const capital=number($('marginCapital').value);
+  const out=(id,value,ok,suffix,d=2)=>{const el=$(id);el.textContent=ok?fmt(value,d)+suffix:'—';el.classList.toggle('green',ok&&value>0&&['fGrossPct','fNetPct','fProfit','fRoe','fFunding'].includes(id));el.classList.toggle('red',ok&&value<0);};
+  const money=(id,value,ok)=>out(id,value*rate,ok&&rate>0,' '+(currency==='native'?unit:currency),currency==='native'?10:2);
+  out('fGrossPct',100*gross/grossCost,grossCost>0,' %');
+  $('netPctLabel').textContent=type==='spot'?'Чистая доходность продаж':'Чистая доходность завершённых сделок';
+  out('fNetPct',100*profit/denom,known&&denom>0&&type==='spot',' %');
+  money('fProfit',profit,known); if(type!=='spot'&&qty>EPS)$('fProfit').classList.remove('green','red');money('fFees',feeValue,feeKnown);money('fFunding',fundingValue,fundingKnown);
+  out('fRoe',100*net/capital,netKnown&&capital>0&&qty<=EPS,' %');
+  if(type!=='spot'){
+   $('markField').classList.toggle('hidden',qty<=EPS); $('breakEvenNote').classList.toggle('hidden',qty<=EPS); $('positionIdentity').classList.toggle('hidden',qty<=EPS);
+   const sign=side==='long'?1:-1, mark=number($('markPrice').value), cnet=cycle.gross-cycle.fee+cycle.fund;
+   const up=mark>0&&qty>EPS?(type==='inverse'?sign*qty*(1/avg-1/mark):sign*qty*(mark-avg)):NaN;
+   const den=1/avg+sign*cnet/qty;
+   const be=type==='inverse'?(den>0?1/den:NaN):avg-sign*cnet/qty;
+   const cell=(label,v,u,d=8,paint=false)=>'<div class="stat"><small>'+label+'</small><strong class="'+(paint&&Number.isFinite(v)?v<0?'red':v>0?'green':'':'')+'">'+(Number.isFinite(v)?fmt(v,d)+' '+u:'—')+'</strong></div>';
+   const dc=currency==='native'?unit:currency;
+   const show=v=>rate>0?v*rate:NaN;
+   const total=netKnown?show(up+cnet):NaN; const openPct=netKnown&&cycle.cost+basis>0?100*(up+cnet)/(cycle.cost+basis):NaN;
+   $('positionIdentity').textContent=$('exchange').value+' · '+base+'/'+quote+' · '+side.toUpperCase()+' · '+fmt(qty)+(type==='inverse'?' USD (номинал)':' '+base)+(cycle.start?' · Открыта: '+cycle.start.replace('T',' '):'');
+   $('priceWarning').textContent=qty>EPS?(!(mark>0)?'Введите текущую цену, чтобы увидеть прибыль или убыток.':!(rate>0)?'Укажите курс пересчёта.':!netKnown?'Не хватает данных о расходах.':''):'';
+   $('heroResult').textContent=qty>EPS&&Number.isFinite(openPct)?'Итог при закрытии: '+(Number.isFinite(total)?fmt(total,currency==='native'?10:2)+' '+dc:fmt(up+cnet)+' '+unit)+' · '+fmt(openPct,2)+' %':'';
+   $('heroResult').className=openPct<0?'red':openPct>0?'green':'';
+   $('openStats').innerHTML=qty>EPS?cell('Средняя цена',avg,quote)+cell('Цена безубытка',netKnown&&be>0?be:NaN,quote):'<p>Нет открытой позиции.</p>';
+   $('openDetails').classList.toggle('hidden',qty<=EPS); $('openExtra').innerHTML=qty>EPS?cell('Изменение цены от средней',mark>0?100*(mark/avg-1):NaN,'%',2,true)+cell('До безубытка (изменение цены)',mark>0&&netKnown&&be>0?100*(be/mark-1):NaN,'%',2)+cell('Нереализованный результат',show(up),dc,currency==='native'?10:2,true)+cell('Комиссии',feeKnown?show(cycle.fee):NaN,dc,currency==='native'?10:2)+cell('Funding (нетто)',fundingKnown?show(cycle.fund):NaN,dc,currency==='native'?10:2,true)+cell('Результат частичных закрытий до расходов',show(cycle.gross),dc,currency==='native'?10:2,true)+cell('ROE текущей позиции',netKnown&&capital>0?100*(up+cnet)/capital:NaN,'%',2,true):'';
+   const closedNet=completed.reduce((a,c)=>a+c.gross-c.fee+c.fund,0); const completedCost=completed.reduce((a,c)=>a+c.cost,0); out('fNetPct',100*closedNet/completedCost,netKnown&&completedCost>0,' %');
+   $('closedSummary').textContent=completed.length+(completed.length%10===1&&completed.length%100!==11?' закрытая позиция':completed.length%10>=2&&completed.length%10<=4&&(completed.length%100<12||completed.length%100>14)?' закрытые позиции':' закрытых позиций')+' · '+(netKnown?fmt(closedNet,10)+' '+unit+(rate>0&&dc!==unit?' (≈ '+fmt(show(closedNet),2)+' '+dc+')':'')+(completedCost>0?' · '+fmt(100*closedNet/completedCost,2)+' %':''):'не хватает данных');
+   $('closedSummary').classList.toggle('red',netKnown&&closedNet<0); $('closedSummary').classList.toggle('green',netKnown&&closedNet>0);
+    $('closedCycles').textContent=(orphan?'Funding вне позиции: '+fmt(orphan)+' '+unit:'')+(qty>EPS?' · Нереализованный PnL не включён в итог истории ниже; расходы открытого цикла включены.':'');
+  }
+  $('fNote').textContent=(type==='spot'?'Чистая доходность: реализованная прибыль / себестоимость проданных монет.':'Доходность завершённых сделок: чистый PnL / стоимость входов завершённых циклов. Доходность текущей позиции: общий PnL цикла / стоимость закрытых частей и остатка при входе. Net включает все введённые комиссии и Funding; при открытом остатке это аналитическая оценка. ROE — по указанному капиталу.')+' '+(rate>0?'Пересчёт по одному курсу, не историческая оценка.':'Для пересчёта укажи курс 1 '+unit+' в '+currency+'.')+(warnings.length?' Есть предупреждения в результате расчёта.':'');
 
  }catch(e){
+  for(const id of ['fGrossPct','fNetPct','fProfit','fFees','fFunding','fRoe']){$(id).textContent='—';$(id).classList.remove('green','red');}
+  $('fNote').textContent='Сначала исправь ошибку расчёта ниже.';
   for(const id of ['sQty','sAvg','sGross','sCost','sNet','sRealized','sBuyFees','sSellFees','sFees','sFund','sCount','sSide']) $(id).textContent='—';
   for(const id of ['spotRealizedCard','spotBuyFeesCard','spotSellFeesCard']) $(id).classList.toggle('hidden',$('type').value!=='spot');
-  $('result').textContent='Ошибка: '+e.message;
+  $('markField').classList.remove('hidden'); $('positionIdentity').classList.add('hidden'); $('breakEvenNote').classList.add('hidden'); $('spotPosition').classList.add('hidden'); $('closedSummary').classList.remove('green'); $('closedSummary').classList.add('red'); $('result').textContent='Ошибка: '+e.message; $('priceWarning').textContent='Ошибка: '+e.message; $('closedSummary').textContent='Ошибка: '+e.message; $('heroResult').textContent='';
  }
 }
 
@@ -1176,8 +1262,8 @@ $('clear').onclick=()=>{
 $('calc').onclick=calculate;
 
 function saveAndCalculate(){
- save();
  calculate();
+ save();
 }
 
 $('manualBlock').addEventListener('input',saveAndCalculate);
@@ -1286,6 +1372,34 @@ function csvDate(v){
 
 function bybitCsv(text){
  const data=parseCsv(text);
+ const modern=data.findIndex(r=>['Market','Filled Type','Filled Quantity','Trading Fee','feeCoin','Transaction Time(UTC+0)'].every(k=>r.includes(k)));
+ if(modern>=0){
+  const h=data[modern], get=(r,k)=>(r[h.indexOf(k)]||'').trim();
+  const result=[]; let invalid=0,skipped=0,inferredFundingCoin=0;
+  for(const r of data.slice(modern+1)){
+   const market=get(r,'Market').toUpperCase(), kind=get(r,'Filled Type');
+   if(!market)continue;
+   if(!['Trade','Funding'].includes(kind)){skipped++;continue;}
+   const quote=['USDT','USDC','USD'].find(q=>market.endsWith(q));
+   const base=quote?market.slice(0,-quote.length):'';
+   const mode=quote==='USD'?'inverse':'linear';
+   const side=get(r,'Direction').toUpperCase();
+   const qty=number(get(r,'Filled Quantity')),price=number(get(r,'Filled Price'));
+   const fee=number(get(r,'Trading Fee'));
+   const explicitCoin=get(r,'feeCoin').toUpperCase();
+   const coin=explicitCoin||(kind==='Funding'&&base?(mode==='inverse'?base:quote):'');
+   if(!explicitCoin&&coin) inferredFundingCoin++;
+   const raw=get(r,'Transaction Time(UTC+0)');
+   const m=raw.match(/^(\d\d:\d\d(?::\d\d)?) (\d{4}-\d\d-\d\d)$/);
+   const time=m?m[2]+'T'+m[1]:csvDate(raw);
+   if(!base||!time||!coin||!Number.isFinite(fee)||!get(r,'Trading Fee')||!(qty>0)||!(price>0)||!['LONG','SHORT','BUY','SELL'].includes(side)){invalid++;continue;}
+   const funding=kind==='Funding';
+   result.push({pair:base+'/'+quote,mode,timestamp:time,row:{op:funding?'funding':'trade',side:['LONG','BUY'].includes(side)?'buy':'sell',qty:funding?'':String(qty),price:String(price),fee:funding?'':String(fee),coin,rate:'',fund:funding?String(-fee):'',fcoin:coin,time}});
+  }
+  result.reverse(); // Bybit export newest first; preserve chronological order within same minute
+  result.sort((a,b)=>a.timestamp.localeCompare(b.timestamp));
+  return {result,spot:false,skippedFunding:0,invalid,skipped,inferredFundingCoin,modern:true};
+ }
 
  const inverseHeader=data.findIndex(r=>
   r.includes('Contracts')&&
@@ -1583,15 +1697,17 @@ function refreshCsvPreview(){
   return;
  }
 
- const buys=selected.filter(x=>x.row.side==='buy').length;
- const sells=selected.length-buys;
+ const buys=selected.filter(x=>x.row.op==='trade'&&x.row.side==='buy').length;
+ const sells=selected.filter(x=>x.row.op==='trade'&&x.row.side==='sell').length;
+ const funds=selected.filter(x=>x.row.op==='funding').length;
 
  $('csvDetails').textContent=
   'Операций: '+selected.length+
-  ' (Buy '+buys+', Sell '+sells+'). Период: '+
+  ' (Buy '+buys+', Sell '+sells+', Funding '+funds+'). Период: '+
   (selected[0]?.timestamp||'—')+
   ' — '+
   (selected[selected.length-1]?.timestamp||'—')+
+  (csvParsed.modern?' · Предполагается нулевая начальная позиция и односторонний режим; Funding: положительная комиссия отчёта = расход.':'')+
   '. Время отчёта: '+csvParsed.zone+' ('+csvParsed.exchange+').'+(csvParsed.exchange==='Binance'&&!csvParsed.spot?' Funding не включён. PnL биржи: '+fmt(selected.reduce((a,x)=>a+x.pnl,0))+' '+(selected[0].mode==='inverse'?selected[0].pair.split('/')[0]:selected[0].pair.split('/')[1])+'. Расчёт по сделкам предполагает нулевую начальную позицию и односторонний режим; при неполной истории или Hedge Mode может отличаться.':'');
 }
 
@@ -1626,9 +1742,9 @@ $('readCsv').onclick=async()=>{
   }
 
   $('csvInfo').textContent=
-   csvParsed.exchange+' · Прочитано сделок: '+csvParsed.result.length+
+   csvParsed.exchange+' · Прочитано операций: '+csvParsed.result.length+
    '. Funding пропущено: '+csvParsed.skippedFunding+
-   '. Некорректных строк: '+csvParsed.invalid+'. Прочих строк пропущено: '+(csvParsed.skipped||0)+'.';
+   '. Некорректных строк: '+csvParsed.invalid+'. Прочих строк пропущено: '+(csvParsed.skipped||0)+'.'+(csvParsed.inferredFundingCoin?' Валюта Funding определена по контракту: '+csvParsed.inferredFundingCoin+' строк.':'');
 
   $('csvPreview').classList.remove('hidden');
   refreshCsvPreview();
@@ -1663,6 +1779,7 @@ $('applyCsv').onclick=()=>{
   '? Перед заменой при необходимости сохрани JSON.'
  ))return;
 
+ $('markPrice').value=''; $('marginCapital').value=''; $('displayRate').value=''; $('rateDate').value='';
  $('type').value=selected[0].mode;
  $('pair').value=selected[0].pair;
  $('exchange').value=csvParsed.exchange;
@@ -1676,8 +1793,8 @@ $('applyCsv').onclick=()=>{
   newRow(item.row);
  }
 
- save();
  calculate();
+ save();
  tab('manual');
 };
 

@@ -174,6 +174,11 @@ button:hover {
         font-size: 23px;
     }
 }
+
+.row { grid-template-columns: minmax(0,1fr) 44px minmax(0,1fr); align-items: start; gap: 10px; }
+.swap { margin-top: 24px; padding: 12px 0; font-size: 22px; }
+.back { transition: color .2s ease; }
+@media(max-width:500px) { .row { grid-template-columns: 1fr; gap: 0; } .swap { margin: -8px auto 12px; width: 48px; } }
 </style>
 </head>
 
@@ -185,7 +190,7 @@ button:hover {
 
 <div class="card">
 
-<h1>🪙 Конвертер криптовалют</h1>
+<h1><svg aria-hidden="true" width="28" height="28" viewBox="0 0 32 32" style="vertical-align:-3px"><circle cx="16" cy="16" r="14" fill="#f59e0b"/><text x="16" y="23" text-anchor="middle" font-size="22" font-weight="bold" fill="white">₿</text></svg> Конвертер криптовалют</h1>
 
 <div class="subtitle">
 Актуальные курсы криптовалют
@@ -209,7 +214,10 @@ button:hover {
 <label for="from">Из</label>
 
 <select id="from">
-    <option value="btc-bitcoin">Bitcoin (BTC)</option>
+    <option value="USD">Доллар (USD)</option>
+    <option value="EUR">Евро (EUR)</option>
+    <option value="RUB">Рубль (RUB)</option>
+    <option value="btc-bitcoin" selected>Bitcoin (BTC)</option>
     <option value="eth-ethereum">Ethereum (ETH)</option>
     <option value="ltc-litecoin">Litecoin (LTC)</option>
     <option value="bnb-binance-coin">BNB</option>
@@ -237,13 +245,14 @@ button:hover {
 </select>
 </div>
 
+<button type="button" class="swap" id="swap" aria-label="Поменять валюты местами" title="Поменять валюты местами">⇄</button>
 <div class="field">
 <label for="to">В</label>
 
 <select id="to">
-    <option value="USD">Доллар США (USD)</option>
+    <option value="USD">Доллар (USD)</option>
     <option value="EUR">Евро (EUR)</option>
-    <option value="RUB">Российский рубль (RUB)</option>
+    <option value="RUB">Рубль (RUB)</option>
     <option value="btc-bitcoin">Bitcoin (BTC)</option>
     <option value="eth-ethereum">Ethereum (ETH)</option>
     <option value="ltc-litecoin">Litecoin (LTC)</option>
@@ -274,7 +283,7 @@ button:hover {
 
 </div>
 
-<button onclick="convertCrypto()">
+<button onclick="clearTimeout(timer); convertCrypto(true)">
 Конвертировать
 </button>
 
@@ -382,7 +391,7 @@ function formatNumber(value) {
     }
 
     return value.toLocaleString("ru-RU", {
-        maximumFractionDigits: 10
+        maximumSignificantDigits: 10
     });
 }
 
@@ -412,178 +421,88 @@ async function getTicker(id, quotes) {
     return data;
 }
 
-async function convertCrypto() {
-
-    const amount =
-        parseFloat(
-            document.getElementById("amount").value
-        );
-
-    const from =
-        document.getElementById("from").value;
-
-    const to =
-        document.getElementById("to").value;
-
-    const result =
-        document.getElementById("result");
-
-    const resultMain =
-        document.getElementById("resultMain");
-
-    const status =
-        document.getElementById("status");
-
-    if (!amount || amount <= 0) {
-
-        result.style.display = "block";
-
-        resultMain.textContent =
-            "Введите количество";
-
-        return;
+const el = id => document.getElementById(id);
+let revision = 0, timer;
+const cache = new Map();
+async function ticker(id, quotes, refresh) {
+    const key = id + ':' + quotes;
+    let entry = cache.get(key);
+    if (refresh || !entry || Date.now() - entry.time > 60000) {
+        entry = {time: Date.now(), promise: getTicker(id, quotes)};
+        cache.set(key, entry);
+        entry.promise.catch(() => { if (cache.get(key) === entry) cache.delete(key); });
     }
-
-    result.style.display = "block";
-
-    resultMain.textContent =
-        "Загрузка...";
-
-    status.textContent = "";
-
+    return entry.promise;
+}
+function quote(data, currency) {
+    const q = data.quotes[currency];
+    if (!q || !Number.isFinite(q.price) || q.price <= 0) throw new Error('Курс недоступен: ' + currency);
+    return q;
+}
+async function convertCrypto(refresh = true) {
+    const token = ++revision;
+    const amount = el('amount').valueAsNumber;
+    const from = el('from').value, to = el('to').value;
+    el('result').style.display = 'block';
+    el('status').textContent = '';
+    el('status').className = 'status';
+    for (const id of ['rate','reverseRate','change','updated']) el(id).textContent = '—';
+    el('change').className = '';
+    if (!Number.isFinite(amount) || amount < 0) { el('resultMain').textContent = 'Введите количество'; return; }
+    el('resultMain').textContent = 'Загрузка...';
     try {
-
-        let rate;
-        let change24;
-        let updated;
-
-        /*
-         * Криптовалюта → фиат
-         */
-
-        if (
-            cryptoNames[from] &&
-            fiatNames[to]
-        ) {
-
-            const ticker =
-                await getTicker(from, to);
-
-            const quote =
-                ticker.quotes[to];
-
-            if (!quote) {
-                throw new Error(
-                    `Валюта ${to} недоступна`
-                );
+        let rate = 1, change = 0, updated = null;
+        const relative = (a,b) => Number.isFinite(a) && Number.isFinite(b) && b > -100 ? ((1+a/100)/(1+b/100)-1)*100 : null;
+        if (from !== to) {
+            if (cryptoNames[from] && fiatNames[to]) {
+                const t = await ticker(from,to,refresh), q = quote(t,to);
+                rate = q.price; change = q.percent_change_24h; updated = t.last_updated;
+            } else if (fiatNames[from] && cryptoNames[to]) {
+                const t = await ticker(to,from,refresh), q = quote(t,from);
+                rate = 1/q.price; change = relative(0,q.percent_change_24h); updated = t.last_updated;
+            } else if (cryptoNames[from] && cryptoNames[to]) {
+                const [a,b] = await Promise.all([ticker(from,'USD',refresh),ticker(to,'USD',refresh)]);
+                const x = quote(a,'USD'), y = quote(b,'USD');
+                rate = x.price/y.price; change = relative(x.percent_change_24h,y.percent_change_24h);
+                updated = new Date(Math.min(Date.parse(a.last_updated),Date.parse(b.last_updated)));
+            } else {
+                const t = await ticker('btc-bitcoin',from+','+to,refresh);
+                const x = quote(t,from), y = quote(t,to);
+                rate = y.price/x.price; change = relative(y.percent_change_24h,x.percent_change_24h); updated = t.last_updated;
             }
-
-            rate =
-                quote.price;
-
-            change24 =
-                quote.percent_change_24h;
-
-            updated =
-                ticker.last_updated;
         }
-
-        /*
-         * Криптовалюта → криптовалюта
-         */
-
-        else if (
-            cryptoNames[from] &&
-            cryptoNames[to]
-        ) {
-
-            const first =
-                await getTicker(from, "USD");
-
-            const second =
-                await getTicker(to, "USD");
-
-            const firstUSD =
-                first.quotes.USD.price;
-
-            const secondUSD =
-                second.quotes.USD.price;
-
-            rate =
-                firstUSD / secondUSD;
-
-            change24 =
-                first.quotes.USD.percent_change_24h;
-
-            updated =
-                first.last_updated;
-        }
-
-        else {
-
-            throw new Error(
-                "Выберите криптовалюту в первом поле"
-            );
-        }
-
-        const converted =
-            amount * rate;
-
-        const reverse =
-            1 / rate;
-
-        const fromName =
-            getName(from);
-
-        const toName =
-            getName(to);
-
-        resultMain.textContent =
-            `${formatNumber(amount)} ${fromName} = ` +
-            `${formatNumber(converted)} ${toName}`;
-
-        document.getElementById("rate").textContent =
-            `1 ${fromName} = ` +
-            `${formatNumber(rate)} ${toName}`;
-
-        document.getElementById("reverseRate").textContent =
-            `1 ${toName} = ` +
-            `${formatNumber(reverse)} ${fromName}`;
-
-        const changeElement =
-            document.getElementById("change");
-
-        changeElement.textContent =
-            `${change24 >= 0 ? "+" : ""}` +
-            `${formatNumber(change24)}%`;
-
-        changeElement.className =
-            change24 >= 0
-                ? "positive"
-                : "negative";
-
-        document.getElementById("updated").textContent =
-            new Date(updated).toLocaleString("ru-RU");
-
-        status.textContent =
-            "Данные предоставлены CoinPaprika";
-
-    } catch (error) {
-
-        resultMain.textContent =
-            "Не удалось получить курс";
-
-        status.innerHTML =
-            `<span class="error">${error.message}</span>`;
-
-        document.getElementById("rate").textContent = "—";
-        document.getElementById("reverseRate").textContent = "—";
-        document.getElementById("change").textContent = "—";
-        document.getElementById("updated").textContent = "—";
+        if (token !== revision) return;
+        if (!Number.isFinite(rate) || rate <= 0 || !Number.isFinite(amount*rate)) throw new Error('Некорректный результат');
+        const f = getName(from), t = getName(to);
+        el('resultMain').textContent = `${formatNumber(amount)} ${f} = ${formatNumber(amount*rate)} ${t}`;
+        el('rate').textContent = `1 ${f} = ${formatNumber(rate)} ${t}`;
+        el('reverseRate').textContent = `1 ${t} = ${formatNumber(1/rate)} ${f}`;
+        el('change').textContent = Number.isFinite(change) ? `${change>=0.005?'+':''}${(Math.abs(change)<0.005?0:change).toLocaleString('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2})}%` : '—';
+        el('change').className = change>0?'positive':change<0?'negative':'';
+        el('updated').textContent = updated && Number.isFinite(new Date(updated).getTime()) ? new Date(updated).toLocaleString('ru-RU') : '—';
+        el('status').textContent = from===to ? 'Одинаковые валюты' : 'Данные предоставлены CoinPaprika. Расчётный курс без комиссий.';
+    } catch(error) {
+        if (token !== revision) return;
+        el('resultMain').textContent = 'Не удалось получить курс';
+        el('status').textContent = error.message;
+        el('status').className = 'status error';
     }
 }
-
+function schedule() {
+    ++revision;
+    clearTimeout(timer);
+    el('result').style.display = 'none';
+    timer = setTimeout(() => convertCrypto(false),350);
+}
+el('amount').addEventListener('input',schedule);
+el('from').addEventListener('change',schedule);
+el('to').addEventListener('change',schedule);
+el('swap').addEventListener('click',() => {
+    const old = el('from').value;
+    el('from').value = el('to').value;
+    el('to').value = old;
+    schedule();
+});
 </script>
-
 </body>
 </html>

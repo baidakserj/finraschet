@@ -20,6 +20,7 @@ dialog{background:#152038;color:var(--text);border:1px solid #405175;border-radi
 .gallery-thumb img{display:block;width:100%;aspect-ratio:16/9;object-fit:contain;background:#090e1b;border-radius:6px}
 .gallery-caption{display:block;padding:7px 4px 2px;color:var(--muted);font-size:12px;font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(max-width:620px){.table .gallery-row td{padding-left:10px;padding-right:10px}.gallery-thumb{width:calc(94vw - 42px);max-width:480px}}
+.auto-backup{align-items:flex-start}.auto-backup .auto-info{flex:1;min-width:min(100%,290px)}.auto-backup .actions{align-self:center}.auto-backup #autoStatus{margin-top:7px;overflow-wrap:anywhere}.auto-backup #autoStatus.success{color:var(--green)}.auto-backup #autoStatus.error{color:var(--red)}.auto-backup #autoStatus.warning{color:#ffdc91}
 </style>
 </head>
 <body><main class="container">
@@ -41,9 +42,10 @@ dialog{background:#152038;color:var(--text);border:1px solid #405175;border-radi
 </section>
 <section class="card" style="margin-top:12px"><div class="summaryline" id="shown">Записей: 0</div><div class="empty" id="empty"><p class="empty-lead">Торговый журнал пока пуст</p><p>Добавьте сделку вручную или перенесите расчёт из криптокалькулятора.</p><button class="primary" id="emptyNew">+ Добавить сделку</button></div><div class="tablewrap" id="tablewrap" hidden><table class="table"><thead><tr><th>Актив / биржа</th><th>Статус</th><th>Период</th><th>Результат</th><th>Доходность</th><th>Графики</th><th>Действия</th></tr></thead><tbody id="tradeRows"></tbody></table></div></section>
 <section class="card archive"><div><h2>Резервная копия и экспорт</h2><p>Архив содержит все сделки и скриншоты. Его можно отправить себе в MAX.</p></div><div class="actions"><button id="backup">Скачать архив</button><button id="restore">Восстановить / импорт</button><button id="excel">Экспорт Excel</button></div></section>
+<section class="card archive auto-backup" aria-label="Автоматическое резервное копирование"><div class="auto-info"><h2>Автоматическое резервное копирование</h2><p>Создаёт архив со всеми сделками и графиками при изменениях в журнале. Старые копии остаются в выбранной папке и занимают место. Для защиты от переустановки системы выберите папку на другом диске или в личном облачном хранилище.</p><p id="autoStatus" role="status" aria-live="polite" class="notice">Проверка настроек…</p></div><div class="actions"><button id="autoChoose" class="primary" disabled>Выбрать папку</button><button id="autoNow" hidden>Создать копию сейчас</button><button id="autoOff" hidden>Отключить</button></div></section>
 <input type="file" id="importFile" accept=".json,application/json" hidden>
 <p id="status" role="status" aria-live="polite" class="notice">Загрузка журнала…</p>
-<p class="notice">Данные хранятся в этом браузере, не отправляются на сервер и не синхронизируются между устройствами. Очистка данных браузера или переустановка системы может удалить журнал. Регулярно скачивайте архив. Он не зашифрован — храните его в закрытом месте.</p>
+<p class="notice">Данные хранятся в этом браузере, не отправляются на сервер и не синхронизируются между устройствами. Очистка данных браузера или переустановка системы может удалить журнал. Включите автокопирование или регулярно скачивайте архив. Архив не зашифрован — храните его в закрытом месте.</p>
 <footer class="footer">© ФинРасчёт · Журнал сделок</footer>
 </main>
 <dialog id="editor"><form id="tradeForm"><div class="dialog-head"><h2 id="editorTitle">Новая сделка</h2><button type="button" id="closeEditor" aria-label="Закрыть">✕</button></div>
@@ -142,12 +144,149 @@ function closeEditor(){if(busy)return;$('editor').close();draft=null;images=[]}
 function renderImages(){const list=$('images');list.replaceChildren();images.forEach((s,i)=>{const tile=element('div','','image-tile'),img=document.createElement('img');img.src=s.data;img.alt=s.caption||s.name||'Скриншот';img.onclick=()=>showPreview(s);const input=document.createElement('input');input.placeholder='Подпись / дата / уровень';input.value=s.caption||'';input.maxLength=200;input.setAttribute('aria-label','Подпись к скриншоту '+(i+1));input.oninput=()=>s.caption=input.value;const rm=element('button','Удалить','small danger');rm.type='button';rm.onclick=()=>{images.splice(i,1);renderImages()};tile.append(img,input,rm);list.append(tile)})}
 function readFile(f){return new Promise((resolve,reject)=>{const r=new FileReader;r.onload=()=>resolve(r.result);r.onerror=()=>reject(r.error);r.readAsDataURL(f)})}
 async function addScreens(files){if(!draft||busy)return;busy=true;$('saveTrade').disabled=true;try{for(const f of files){if(images.length>=20)throw Error('Максимум 20 изображений на сделку.');if(f.size>10*1024*1024)throw Error('Скриншот больше 10 МБ: '+f.name);const data=await readFile(f);if(!isImage(data))throw Error('Поддерживаются PNG, JPEG, WebP и GIF.');images.push({data,name:f.name,caption:''})}$('editorError').textContent=''}catch(e){$('editorError').textContent=e.message}finally{busy=false;$('saveTrade').disabled=false;renderImages()}}
-async function saveTrade(e){e.preventDefault();if(busy)return;busy=true;$('saveTrade').disabled=true;try{let t={...draft,images,status:$('tradeStatus').value,updated:new Date().toISOString()};for(const f of fields)t[f]=$(f).value;for(const f of ['pnl','percent','usd','rub','entry','fees','funding'])if(t[f].trim()&&n(t[f])===null)throw Error('Проверьте число в поле «'+$(f).parentElement.childNodes[0].textContent.trim()+'».');if(t.status==='closed'&&!t.closed)throw Error('Укажите дату закрытия.');if(t.status==='closed'&&t.pnl!==''&&!t.currency.trim())throw Error('Укажите валюту результата.');if(t.currency.trim().toUpperCase()==='USD'&&t.pnl!=='')t.usd=t.pnl;if(t.currency.trim().toUpperCase()==='RUB'&&t.pnl!=='')t.rub=t.pnl;t=normalize(t);await writeAll([t]);records=await readAll();busy=false;closeEditor();render();setStatus('✓ Сделка сохранена в браузере.','success')}catch(e){$('editorError').textContent='Не удалось сохранить: '+e.message}finally{busy=false;$('saveTrade').disabled=false}}
-async function deleteTrade(t){if(!confirm('Удалить '+t.pair+' и все её скриншоты?'))return;try{await writeAll([],false,t.id);records=await readAll();render();setStatus('Запись удалена.','success')}catch(e){setStatus('Не удалось удалить: '+e.message,'error')}}
+async function saveTrade(e){e.preventDefault();if(busy)return;busy=true;$('saveTrade').disabled=true;try{let t={...draft,images,status:$('tradeStatus').value,updated:new Date().toISOString()};for(const f of fields)t[f]=$(f).value;for(const f of ['pnl','percent','usd','rub','entry','fees','funding'])if(t[f].trim()&&n(t[f])===null)throw Error('Проверьте число в поле «'+$(f).parentElement.childNodes[0].textContent.trim()+'».');if(t.status==='closed'&&!t.closed)throw Error('Укажите дату закрытия.');if(t.status==='closed'&&t.pnl!==''&&!t.currency.trim())throw Error('Укажите валюту результата.');if(t.currency.trim().toUpperCase()==='USD'&&t.pnl!=='')t.usd=t.pnl;if(t.currency.trim().toUpperCase()==='RUB'&&t.pnl!=='')t.rub=t.pnl;t=normalize(t);await writeAll([t]);records=await readAll();busy=false;closeEditor();render();setStatus('✓ Сделка сохранена в браузере.','success');if(autoHandle)void queueAutoBackup()}catch(e){$('editorError').textContent='Не удалось сохранить: '+e.message}finally{busy=false;$('saveTrade').disabled=false}}
+async function deleteTrade(t){if(!confirm('Удалить '+t.pair+' и все её скриншоты?'))return;try{if(autoHandle&&!(await queueAutoBackup())&&!confirm('Перед удалением не удалось создать резервную копию. Всё равно удалить сделку?'))return;await writeAll([],false,t.id);records=await readAll();render();setStatus('Запись удалена.','success');if(autoHandle)void queueAutoBackup()}catch(e){setStatus('Не удалось удалить: '+e.message,'error')}}
 function download(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000)}
 function stamp(){return nowLocal().slice(0,10)}
 function backup(){download(new Blob([JSON.stringify({format:'finraschet-journal',version:1,exportedAt:new Date().toISOString(),trades:records})],{type:'application/json'}),'finraschet-journal-'+stamp()+'.json');setStatus('Архив подготовлен. Проверьте скачанный файл и отправьте его себе в MAX.','success')}
-async function importFile(file){try{if(file.size>300*1024*1024)throw Error('Архив больше 300 МБ.');const data=JSON.parse(await file.text());if(data.format==='finraschet-journal'&&data.version===1&&Array.isArray(data.trades)){if(data.trades.length>10000)throw Error('Слишком много записей.');const items=data.trades.map(normalize);if(new Set(items.map(t=>t.id)).size!==items.length)throw Error('В архиве есть повторяющиеся идентификаторы.');const current=new Map(records.map(t=>[t.id,t]));const matched=items.filter(t=>current.has(t.id));let replace=false;if(matched.length){replace=confirm('Найдено совпадающих записей: '+matched.length+'. Заменить их версиями из архива? Нажмите «Отмена», чтобы оставить существующие и добавить только новые.');}const toWrite=items.filter(t=>replace||!current.has(t.id));if(!confirm('Импортировать '+toWrite.length+' записей? Остальные записи журнала сохранятся.'))return;await writeAll(toWrite);records=await readAll();render();setStatus('✓ Архив импортирован: '+toWrite.length+' записей.','success')}else if(Array.isArray(data.rows)){openEditor(fromSnapshot(data))}else throw Error('Неизвестный формат. Выберите архив журнала или JSON криптокалькулятора.')}catch(e){setStatus('Не удалось импортировать: '+e.message,'error')}}
+async function importFile(file){try{if(file.size>300*1024*1024)throw Error('Архив больше 300 МБ.');const data=JSON.parse(await file.text());if(data.format==='finraschet-journal'&&data.version===1&&Array.isArray(data.trades)){if(data.trades.length>10000)throw Error('Слишком много записей.');const items=data.trades.map(normalize);if(new Set(items.map(t=>t.id)).size!==items.length)throw Error('В архиве есть повторяющиеся идентификаторы.');const current=new Map(records.map(t=>[t.id,t]));const matched=items.filter(t=>current.has(t.id));let replace=false;if(matched.length){replace=confirm('Найдено совпадающих записей: '+matched.length+'. Заменить их версиями из архива? Нажмите «Отмена», чтобы оставить существующие и добавить только новые.');}const toWrite=items.filter(t=>replace||!current.has(t.id));if(!confirm('Импортировать '+toWrite.length+' записей? Остальные записи журнала сохранятся.'))return;await writeAll(toWrite);records=await readAll();render();setStatus('✓ Архив импортирован: '+toWrite.length+' записей.','success');if(autoHandle&&toWrite.length)void queueAutoBackup()}else if(Array.isArray(data.rows)){openEditor(fromSnapshot(data))}else throw Error('Неизвестный формат. Выберите архив журнала или JSON криптокалькулятора.')}catch(e){setStatus('Не удалось импортировать: '+e.message,'error')}}
+// Automatic backups are optional; the journal database and the manual archive format are unchanged.
+const AUTO_DB='finraschet-journal-autobackup-v1',AUTO_STORE='settings',AUTO_OPTIONS={mode:'readwrite'},AUTO_LIMIT=300*1024*1024;
+let autoDb=null,autoHandle=null,autoLast=null,autoReady=false,autoChanging=false,autoPending=0,autoPermission=false,autoQueue=Promise.resolve();
+const autoSupported=typeof window.showDirectoryPicker==='function'&&window.isSecureContext;
+function autoStatus(message,klass=''){
+ const e=$('autoStatus');e.textContent=message;e.className='notice '+klass;
+}
+function autoControls(){
+ const locked=!autoReady||autoChanging||autoPending>0||!db;
+ $('autoChoose').disabled=locked||!autoSupported;
+ $('autoChoose').textContent=autoHandle?'Сменить папку':'Выбрать папку';
+ $('autoNow').hidden=!autoHandle;$('autoNow').disabled=locked;
+ $('autoNow').textContent=autoPermission?'Создать копию сейчас':'Возобновить';
+ $('autoOff').hidden=!autoHandle;$('autoOff').disabled=locked;
+}
+function autoOpen(){
+ return new Promise((resolve,reject)=>{
+  const req=indexedDB.open(AUTO_DB,1);
+  req.onupgradeneeded=()=>req.result.createObjectStore(AUTO_STORE);
+  req.onsuccess=()=>resolve(req.result);
+  req.onerror=()=>reject(req.error||Error('Не удалось открыть настройки.'));
+  req.onblocked=()=>reject(Error('Настройки открыты в другой вкладке.'));
+ });
+}
+function autoGet(){
+ return new Promise((resolve,reject)=>{
+  const req=autoDb.transaction(AUTO_STORE,'readonly').objectStore(AUTO_STORE).get('folder');
+  req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);
+ });
+}
+function autoPut(value){
+ return new Promise((resolve,reject)=>{
+  const tx=autoDb.transaction(AUTO_STORE,'readwrite'),os=tx.objectStore(AUTO_STORE);
+  tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||Error('Настройки не сохранены.'));
+  if(value)os.put(value,'folder');else os.delete('folder');
+ });
+}
+function autoInfo(){
+ return autoLast?' Последняя копия: '+new Date(autoLast.time).toLocaleString('ru-RU')+' ('+autoLast.count+' зап.).':'';
+}
+function autoPaused(message){
+ autoPermission=false;autoStatus(message+autoInfo(),'warning');autoControls();
+}
+function autoFileName(){
+ const t=new Date(),local=new Date(t.getTime()-t.getTimezoneOffset()*60000).toISOString().slice(0,23).replace('T','_').replace(/:/g,'-').replace('.','-');
+ return 'finraschet-journal-'+local+'-'+uid().slice(0,12)+'.json';
+}
+async function autoDigest(raw){
+ try{if(!globalThis.crypto?.subtle)return null;const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(raw));return Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('');}catch(e){return null}
+}
+async function autoWrite(handle,force=false){
+ try{
+  if(await handle.queryPermission(AUTO_OPTIONS)!=='granted'){
+   autoPaused('Автокопирование приостановлено: разрешите доступ к папке.');return false;
+  }
+  autoPermission=true;autoControls();
+  autoStatus('Создаётся резервная копия…');
+  const current=await readAll(),time=new Date().toISOString();
+  if(current.length>10000)throw Error('Больше 10 000 записей: архив превышает лимит восстановления.');
+  const raw=JSON.stringify(current),blob=new Blob(['{"format":"finraschet-journal","version":1,"exportedAt":'+JSON.stringify(time)+',"trades":',raw,'}'],{type:'application/json'});
+  if(blob.size>AUTO_LIMIT)throw Error('Архив больше 300 МБ — превышен лимит восстановления.');
+  const digest=await autoDigest(raw);
+  if(!force&&digest&&autoLast?.digest===digest){
+   let exists=false;
+   try{const file=await (await handle.getFileHandle(autoLast.name)).getFile();exists=file.size===autoLast.size;}catch(e){}
+   if(exists){autoStatus('✓ Автокопирование включено · папка «'+handle.name+'».'+autoInfo(),'success');return true;}
+  }
+  const name=autoFileName();
+  // Unique names preserve historical versions and never replace the previous backup.
+  let writer=null,created=false;
+  try{
+   const file=await handle.getFileHandle(name,{create:true});created=true;
+   writer=await file.createWritable();await writer.write(blob);await writer.close();writer=null;
+  }catch(e){
+   if(writer)try{await writer.abort();}catch(_){}
+   if(created)try{await handle.removeEntry(name);}catch(_){}
+   throw e;
+  }
+  autoLast={time,name,digest,count:current.length,size:blob.size};
+  try{await autoPut({handle,last:autoLast});}
+  catch(e){autoStatus('Копия записана в папку «'+handle.name+'», но настройки не сохранены.'+autoInfo(),'warning');return true;}
+  autoStatus('✓ Автокопирование включено · папка «'+handle.name+'».'+autoInfo(),'success');
+  return true;
+ }catch(e){
+  if(e?.name==='NotAllowedError'||e?.name==='SecurityError'){autoPaused('Доступ к папке потерян. Нажмите «Возобновить» или выберите другую папку.');}
+  else {autoStatus('Автокопия не создана: '+(e?.message||'ошибка записи')+'. Сделки остаются в браузере.'+autoInfo(),'error');}
+  return false;
+ }
+}
+function queueAutoBackup(force=false){
+ if(!autoHandle)return Promise.resolve(false);
+ const handle=autoHandle;
+ autoPending++;autoControls();
+ const task=autoQueue.then(()=>autoWrite(handle,force)).catch(e=>{autoStatus('Не удалось создать автокопию. Сделки остаются в браузере.','error');return false;}).finally(()=>{autoPending--;autoControls();});
+ autoQueue=task;return task;
+}
+async function autoInit(){
+ if(!autoSupported){autoReady=true;autoStatus('Автокопирование в папку недоступно в этом браузере. Используйте «Скачать архив».','warning');autoControls();return;}
+ try{
+  autoDb=await autoOpen();const saved=await autoGet();
+  autoHandle=saved?.handle||null;autoLast=saved?.last||null;autoReady=true;autoControls();
+  if(autoHandle){await queueAutoBackup();}
+  else autoStatus('Автокопирование выключено. Выберите папку для хранения архивов.');
+ }catch(e){autoReady=false;autoStatus('Не удалось загрузить настройки автокопирования. Ручной экспорт доступен.','warning');autoControls();}
+}
+async function autoChoose(){
+ if(!autoReady||autoPending||autoChanging||!autoSupported)return;
+ autoChanging=true;autoControls();
+ let chosen=false;
+ try{
+  const handle=await window.showDirectoryPicker({mode:'readwrite'});
+  if(await handle.queryPermission(AUTO_OPTIONS)!=='granted')throw Error('Нет разрешения на запись в папку.');
+  await autoPut({handle,last:null});
+  autoHandle=handle;autoLast=null;autoPermission=true;chosen=true;
+ }catch(e){if(e?.name!=='AbortError')autoStatus('Папка не подключена: '+(e?.message||'доступ недоступен')+'.'+autoInfo(),'error');}
+ finally{autoChanging=false;autoControls();}
+ if(chosen)await queueAutoBackup(true);
+}
+async function autoResume(){
+ if(!autoHandle||autoPending||autoChanging)return;
+ autoChanging=true;autoControls();let allowed=false;
+ try{allowed=await autoHandle.requestPermission(AUTO_OPTIONS)==='granted';if(!allowed)autoPaused('Доступ к папке не разрешён.');}
+ catch(e){autoPaused('Не удалось получить доступ к папке. Выберите другую папку.');}
+ finally{autoChanging=false;autoControls();}
+ if(allowed){autoPermission=true;await queueAutoBackup(true);}
+}
+async function autoStop(){
+ if(!autoHandle||autoPending||autoChanging)return;
+ if(!confirm('Отключить автоматическое резервное копирование? Уже созданные архивы останутся в папке.'))return;
+ autoChanging=true;autoControls();
+ try{await autoPut(null);autoHandle=null;autoLast=null;autoPermission=false;autoStatus('Автокопирование выключено. Ранее созданные архивы сохранены.');}
+ catch(e){autoStatus('Не удалось отключить автокопирование.','error');}
+ finally{autoChanging=false;autoControls();}
+}
+$('autoChoose').onclick=autoChoose;$('autoNow').onclick=autoResume;$('autoOff').onclick=autoStop;
+window.addEventListener('beforeunload',e=>{if(autoPending){e.preventDefault();e.returnValue='';}});
+
 function fromSnapshot(d){
  if(!d||!Array.isArray(d.rows)||d.rows.length>20000)throw Error('Неверный формат расчёта.');
  const pair=str(d.pair,80).toUpperCase().replace(/\s/g,''),parts=pair.split(/[/-]/);if(parts.length!==2){const q=['USDT','USDC','USD','BTC','ETH','BNB'].find(q=>pair.endsWith(q)&&pair.length>q.length);if(q)parts.splice(0,parts.length,pair.slice(0,-q.length),q)}
@@ -215,5 +354,5 @@ for(const f of ['search','filterExchange','filterStatus','filterCurrency','fromD
 $('resetFilters').onclick=()=>{for(const f of ['search','filterExchange','filterStatus','fromDate','toDate'])$(f).value='';$('filterCurrency').value='USD';render()};
 $('backup').onclick=backup;$('restore').onclick=()=>$('importFile').click();$('importFile').onchange=e=>{if(e.target.files[0])importFile(e.target.files[0]);e.target.value=''};
 $('excel').onclick=()=>{download(excelBlob(filtered()),'finraschet-trades-'+stamp()+'.xlsx');setStatus('Excel подготовлен: '+filtered().length+' записей по текущим фильтрам. Скриншоты хранятся в JSON-архиве.','success')};
-(async()=>{try{db=await dbOpen();records=await readAll();render();setStatus('✓ Журнал готов. Записи сохраняются в браузере.','success')}catch(e){setStatus('Хранилище недоступно: '+e.message+'. Откройте в обычном режиме браузера.','error');for(const id of ['newTrade','emptyNew','fromCalc','backup','restore','excel'])$(id).disabled=true}})();
+(async()=>{try{db=await dbOpen();records=await readAll();render();setStatus('✓ Журнал готов. Записи сохраняются в браузере.','success');void autoInit()}catch(e){setStatus('Хранилище недоступно: '+e.message+'. Откройте в обычном режиме браузера.','error');for(const id of ['newTrade','emptyNew','fromCalc','backup','restore','excel','autoChoose'])$(id).disabled=true;$('autoStatus').textContent='Автокопирование недоступно: журнал не загружен.'}})();
 </script></body></html>

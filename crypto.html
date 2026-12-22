@@ -179,6 +179,13 @@ button:hover {
 .swap { margin-top: 24px; padding: 12px 0; font-size: 22px; }
 .back { transition: color .2s ease; }
 @media(max-width:500px) { .row { grid-template-columns: 1fr; gap: 0; } .swap { margin: -8px auto 12px; width: 48px; } }
+.hint {color:#94a3b8; font-size:13px; line-height:1.55; margin-top:8px;}
+[hidden] {display:none!important;}
+.info strong {text-align:right; overflow-wrap:anywhere; min-width:0;}
+.info span {flex-shrink:0; max-width:46%;}
+.status {line-height:1.5; overflow-wrap:anywhere;}
+select, input {min-width:0;}
+@media(max-width:500px) { .info div {gap:8px;} .info span {max-width:42%;} .card {padding:18px;} }
 </style>
 </head>
 
@@ -193,18 +200,30 @@ button:hover {
 <h1><svg aria-hidden="true" width="28" height="28" viewBox="0 0 32 32" style="vertical-align:-3px"><circle cx="16" cy="16" r="14" fill="#f59e0b"/><text x="16" y="23" text-anchor="middle" font-size="22" font-weight="bold" fill="white">₿</text></svg> Конвертер криптовалют</h1>
 
 <div class="subtitle">
-Актуальные курсы криптовалют
+Биржевые, рыночные и заданные вручную курсы
+</div>
+
+<div class="field">
+<label for="source">Источник курса</label>
+<select id="source">
+    <option value="paprika">CoinPaprika — рыночный курс</option>
+    <option value="binance">Binance — Spot</option>
+    <option value="bybit">Bybit — Spot</option>
+    <option value="okx">OKX — Spot</option>
+    <option value="manual">Ручной курс / лимитная цена</option>
+</select>
+<div id="sourceHint" class="hint">Курс по нескольким рынкам; данные могут запаздывать.</div>
 </div>
 
 <div class="field">
 <label for="amount">Количество</label>
 
 <input
-    type="number"
+    type="text"
+    inputmode="decimal"
     id="amount"
     value="1"
-    min="0"
-    step="any"
+    autocomplete="off"
 >
 </div>
 
@@ -217,6 +236,8 @@ button:hover {
     <option value="USD">Доллар (USD)</option>
     <option value="EUR">Евро (EUR)</option>
     <option value="RUB">Рубль (RUB)</option>
+    <option value="usdt-tether">Tether (USDT)</option>
+    <option value="usdc-usdc">USD Coin (USDC)</option>
     <option value="btc-bitcoin" selected>Bitcoin (BTC)</option>
     <option value="eth-ethereum">Ethereum (ETH)</option>
     <option value="ltc-litecoin">Litecoin (LTC)</option>
@@ -253,6 +274,8 @@ button:hover {
     <option value="USD">Доллар (USD)</option>
     <option value="EUR">Евро (EUR)</option>
     <option value="RUB">Рубль (RUB)</option>
+    <option value="usdt-tether">Tether (USDT)</option>
+    <option value="usdc-usdc">USD Coin (USDC)</option>
     <option value="btc-bitcoin">Bitcoin (BTC)</option>
     <option value="eth-ethereum">Ethereum (ETH)</option>
     <option value="ltc-litecoin">Litecoin (LTC)</option>
@@ -283,13 +306,24 @@ button:hover {
 
 </div>
 
-<button onclick="clearTimeout(timer); convertCrypto(true)">
+<div class="field" id="manualField" hidden>
+<label for="manualDirection">Цена за единицу</label>
+<select id="manualDirection" style="margin-bottom:14px">
+    <option value="forward" id="manualForward"></option>
+    <option value="reverse" id="manualReverse"></option>
+</select>
+<label for="manualRate" id="manualLabel">Ручной курс</label>
+<input id="manualRate" type="text" inputmode="decimal" autocomplete="off" placeholder="Например, 45000">
+<div class="hint">Введите цену в выбранном направлении. При перестановке валют введённая цена сохраняется — калькулятор сам умножает или делит.</div>
+</div>
+
+<button type="button" id="convertButton">
 Конвертировать
 </button>
 
 <div class="result" id="result">
 
-<div class="result-main" id="resultMain"></div>
+<div class="result-main" id="resultMain" aria-live="polite"></div>
 
 <div class="info">
 
@@ -309,13 +343,13 @@ button:hover {
 </div>
 
 <div>
-<span>Обновлено</span>
+<span>Время котировки*</span>
 <strong id="updated">—</strong>
 </div>
 
 </div>
 
-<div class="status" id="status"></div>
+<div class="status" id="status" aria-live="polite"></div>
 
 </div>
 
@@ -354,7 +388,9 @@ const cryptoNames = {
     "fil-filecoin": "FIL",
     "algo-algorand": "ALGO",
     "icp-internet-computer": "ICP",
-    "sui-sui": "SUI"
+    "sui-sui": "SUI",
+    "usdt-tether": "USDT",
+    "usdc-usdc": "USDC"
 };
 
 const fiatNames = {
@@ -395,114 +431,260 @@ function formatNumber(value) {
     });
 }
 
-async function getTicker(id, quotes) {
-
-    const response = await fetch(
-        `${API}${id}?quotes=${quotes}`
-    );
-
-    if (!response.ok) {
-
-        throw new Error(
-            `Ошибка API: ${response.status}`
-        );
-    }
-
-    const data =
-        await response.json();
-
-    if (!data || !data.quotes) {
-
-        throw new Error(
-            "API не вернул данные"
-        );
-    }
-
-    return data;
-}
-
 const el = id => document.getElementById(id);
-let revision = 0, timer;
+const sourceNames = {paprika:'CoinPaprika',binance:'Binance',bybit:'Bybit',okx:'OKX',manual:'Ручной курс'};
 const cache = new Map();
-async function ticker(id, quotes, refresh) {
-    const key = id + ':' + quotes;
-    let entry = cache.get(key);
-    if (refresh || !entry || Date.now() - entry.time > 60000) {
-        entry = {time: Date.now(), promise: getTicker(id, quotes)};
-        cache.set(key, entry);
-        entry.promise.catch(() => { if (cache.get(key) === entry) cache.delete(key); });
+let revision = 0, timer;
+function num(v) {
+    if (v === null || v === undefined || (typeof v === 'string' && !v.trim())) return NaN;
+    return Number(v);
+}
+function inputNumber(v) {
+    const s = String(v).trim().replace(/\s/g,'').replace(',','.');
+    return /^(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(s) ? Number(s) : NaN;
+}
+const isPositive = n => Number.isFinite(n) && n > 0;
+const validChange = n => Number.isFinite(n) && n > -100;
+const relative = (a,b) => validChange(a) && validChange(b) ? ((1+a/100)/(1+b/100)-1)*100 : null;
+const dateNum = value => {
+    const n = typeof value === 'string' ? Date.parse(value) : num(value);
+    return Number.isFinite(n) && n > 0 ? n : null;
+};
+function oldest(...times) {
+    return times.every(t => Number.isFinite(t) && t > 0) ? Math.min(...times) : null;
+}
+function invert(q) {
+    return {...q,rate:1/q.rate,change:relative(0,q.change)};
+}
+function multiply(a,b,description) {
+    const change=validChange(a.change)&&validChange(b.change)?((1+a.change/100)*(1+b.change/100)-1)*100:null;
+    return {rate:a.rate*b.rate,change,updated:oldest(a.updated,b.updated),description};
+}
+async function requestJSON(url) {
+    const controller = new AbortController();
+    const timeout = setTimeout(()=>controller.abort(),10000);
+    try {
+        const response = await fetch(url,{cache:'no-store',signal:controller.signal});
+        let data;
+        try {data=await response.json();} catch(e) {throw new Error('Сервис вернул неверный ответ (HTTP '+response.status+').');}
+        return {ok:response.ok,status:response.status,data};
+    } catch(e) {
+        if(e.name==='AbortError') throw new Error('Источник не ответил вовремя. Повторите запрос.');
+        if(e instanceof TypeError) throw new Error('Нет доступа к источнику. Проверьте интернет.');
+        throw e;
+    } finally {clearTimeout(timeout);}
+}
+function cached(key,refresh,ttl,load) {
+    let entry=cache.get(key);
+    if(refresh || !entry || Date.now()-entry.time>ttl) {
+        entry={time:Date.now(),promise:Promise.resolve().then(load)};
+        cache.set(key,entry);
+        entry.promise.catch(()=>{if(cache.get(key)===entry)cache.delete(key);});
     }
     return entry.promise;
 }
-function quote(data, currency) {
-    const q = data.quotes[currency];
-    if (!q || !Number.isFinite(q.price) || q.price <= 0) throw new Error('Курс недоступен: ' + currency);
-    return q;
+function ticker(id,quotes,refresh) {
+    return cached('paprika:'+id+':'+quotes,refresh,60000,async()=>{
+        const {ok,status,data}=await requestJSON(API+encodeURIComponent(id)+'?quotes='+encodeURIComponent(quotes));
+        if(!ok||!data?.quotes) throw new Error('CoinPaprika: курс недоступен (HTTP '+status+').');
+        return data;
+    });
 }
-async function convertCrypto(refresh = true) {
-    const token = ++revision;
-    const amount = el('amount').valueAsNumber;
-    const from = el('from').value, to = el('to').value;
-    el('result').style.display = 'block';
-    el('status').textContent = '';
-    el('status').className = 'status';
-    for (const id of ['rate','reverseRate','change','updated']) el(id).textContent = '—';
-    el('change').className = '';
-    if (!Number.isFinite(amount) || amount < 0) { el('resultMain').textContent = 'Введите количество'; return; }
-    el('resultMain').textContent = 'Загрузка...';
-    try {
-        let rate = 1, change = 0, updated = null;
-        const relative = (a,b) => Number.isFinite(a) && Number.isFinite(b) && b > -100 ? ((1+a/100)/(1+b/100)-1)*100 : null;
-        if (from !== to) {
-            if (cryptoNames[from] && fiatNames[to]) {
-                const t = await ticker(from,to,refresh), q = quote(t,to);
-                rate = q.price; change = q.percent_change_24h; updated = t.last_updated;
-            } else if (fiatNames[from] && cryptoNames[to]) {
-                const t = await ticker(to,from,refresh), q = quote(t,from);
-                rate = 1/q.price; change = relative(0,q.percent_change_24h); updated = t.last_updated;
-            } else if (cryptoNames[from] && cryptoNames[to]) {
-                const [a,b] = await Promise.all([ticker(from,'USD',refresh),ticker(to,'USD',refresh)]);
-                const x = quote(a,'USD'), y = quote(b,'USD');
-                rate = x.price/y.price; change = relative(x.percent_change_24h,y.percent_change_24h);
-                updated = new Date(Math.min(Date.parse(a.last_updated),Date.parse(b.last_updated)));
-            } else {
-                const t = await ticker('btc-bitcoin',from+','+to,refresh);
-                const x = quote(t,from), y = quote(t,to);
-                rate = y.price/x.price; change = relative(y.percent_change_24h,x.percent_change_24h); updated = t.last_updated;
+function quote(data,currency) {
+    const q=data.quotes[currency], price=num(q?.price);
+    if(!isPositive(price)) throw new Error('CoinPaprika: курс недоступен для '+currency+'.');
+    return {rate:price,change:num(q.percent_change_24h),updated:dateNum(data.last_updated)};
+}
+async function paprikaRate(from,to,refresh) {
+    let q;
+    if(from===to) return {rate:1,change:0,updated:null,description:'Одинаковые валюты.'};
+    if(cryptoNames[from]&&fiatNames[to]) q=quote(await ticker(from,to,refresh),to);
+    else if(fiatNames[from]&&cryptoNames[to]) q=invert(quote(await ticker(to,from,refresh),from));
+    else if(cryptoNames[from]&&cryptoNames[to]) {
+        const [a,b]=await Promise.all([ticker(from,'USD',refresh),ticker(to,'USD',refresh)]);
+        const x=quote(a,'USD'),y=quote(b,'USD');
+        q={rate:x.rate/y.rate,change:relative(x.change,y.change),updated:oldest(x.updated,y.updated)};
+    } else {
+        const p=await ticker('btc-bitcoin',from+','+to,refresh);
+        const x=quote(p,from),y=quote(p,to);
+        q={rate:y.rate/x.rate,change:relative(y.change,x.change),updated:oldest(x.updated,y.updated)};
+    }
+    return {...q,description:'CoinPaprika — рыночный курс'+(cryptoNames[from]&&cryptoNames[to]?' через USD':'')+'.'};
+}
+function exchangeTicker(source,base,quoteSymbol,refresh) {
+    const symbol=source==='okx'?base+'-'+quoteSymbol:base+quoteSymbol;
+    return cached(source+':'+symbol,refresh,15000,async()=>{
+        let url;
+        if(source==='binance') url='https://data-api.binance.vision/api/v3/ticker/24hr?symbol='+symbol;
+        else if(source==='bybit') url='https://api.bybit.com/v5/market/tickers?category=spot&symbol='+symbol;
+        else if(source==='okx') url='https://www.okx.com/api/v5/market/ticker?instId='+symbol;
+        else throw new Error('Неизвестный источник');
+        const {ok,status,data}=await requestJSON(url);
+        let price,change,updated;
+        if(source==='binance') {
+            if(Number(data?.code)===-1121) return null;
+            if(!ok || data?.symbol!==symbol) throw new Error('Binance: курс недоступен (HTTP '+status+').');
+            price=num(data.lastPrice); change=num(data.priceChangePercent); updated=dateNum(num(data.closeTime));
+        } else if(source==='bybit') {
+            if(!ok) throw new Error('Bybit: курс недоступен (HTTP '+status+').');
+            if(Number(data?.retCode)!==0) {
+                if(Number(data?.retCode)===10001 && /symbol|invalid/i.test(String(data.retMsg))) return null;
+                throw new Error('Bybit: ошибка источника '+String(data?.retCode ?? '')+'.');
             }
+            if(!Array.isArray(data?.result?.list)) throw new Error('Bybit: неверный ответ источника.');
+            const t=data.result.list.find(x=>x.symbol===symbol);
+            if(!t) return null;
+            price=num(t.lastPrice); change=num(t.price24hPcnt)*100; updated=dateNum(num(data.time));
+        } else {
+            if(Number(data?.code)===51001) return null;
+            if(!ok || String(data?.code)!=='0' || !Array.isArray(data?.data)) throw new Error('OKX: курс недоступен (HTTP '+status+').');
+            const t=data.data.find(x=>x.instId===symbol&&x.instType==='SPOT');
+            if(!t) return null;
+            price=num(t.last);
+            const open=num(t.open24h);
+            change=isPositive(open)?(price/open-1)*100:null; updated=dateNum(num(t.ts));
         }
-        if (token !== revision) return;
-        if (!Number.isFinite(rate) || rate <= 0 || !Number.isFinite(amount*rate)) throw new Error('Некорректный результат');
-        const f = getName(from), t = getName(to);
-        el('resultMain').textContent = `${formatNumber(amount)} ${f} = ${formatNumber(amount*rate)} ${t}`;
-        el('rate').textContent = `1 ${f} = ${formatNumber(rate)} ${t}`;
-        el('reverseRate').textContent = `1 ${t} = ${formatNumber(1/rate)} ${f}`;
-        el('change').textContent = Number.isFinite(change) ? `${change>=0.005?'+':''}${(Math.abs(change)<0.005?0:change).toLocaleString('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2})}%` : '—';
-        el('change').className = change>0?'positive':change<0?'negative':'';
-        el('updated').textContent = updated && Number.isFinite(new Date(updated).getTime()) ? new Date(updated).toLocaleString('ru-RU') : '—';
-        el('status').textContent = from===to ? 'Одинаковые валюты' : 'Данные предоставлены CoinPaprika. Расчётный курс без комиссий.';
-    } catch(error) {
-        if (token !== revision) return;
-        el('resultMain').textContent = 'Не удалось получить курс';
-        el('status').textContent = error.message;
-        el('status').className = 'status error';
+        if(!isPositive(price)) throw new Error(sourceNames[source]+': некорректная цена '+base+'/'+quoteSymbol+'.');
+        return {rate:price,change,updated,description:sourceNames[source]+' Spot · '+base+'/'+quoteSymbol};
+    });
+}
+// Prefer standard exchange quotation: fiat/stablecoins as quote, followed by BTC/ETH.
+const quotePriority={RUB:130,EUR:125,USD:120,USDT:110,USDC:105,BTC:80,ETH:70,BNB:60};
+function preferReverse(a,b) {return (quotePriority[a]||0)>(quotePriority[b]||0);}
+async function direct(source,a,b,refresh) {
+    if(a===b) return {rate:1,change:0,updated:null,description:''};
+    const directions=preferReverse(a,b)?[[b,a,true],[a,b,false]]:[[a,b,false],[b,a,true]];
+    let error=null;
+    for(const [base,quoteSymbol,reversed] of directions) {
+        try {
+            const q=await exchangeTicker(source,base,quoteSymbol,refresh);
+            if(q) return reversed?{...invert(q),description:q.description+' (обратный курс)'}:q;
+        }catch(e){error=e;}
+    }
+    // Some exchanges/browser combinations treat an unknown symbol as a network/CORS error.
+    if(error) throw error;
+    return null;
+}
+async function exchangeRate(source,from,to,refresh) {
+    const a=getName(from),b=getName(to);
+    if(from===to) return {rate:1,change:0,updated:null,description:'Одинаковые валюты.'};
+    if(fiatNames[from]&&fiatNames[to]) {
+        const q=await paprikaRate(from,to,refresh);
+        return {...q,description:'Для двух фиатных валют использован курс CoinPaprika, не цена биржи.'};
+    }
+    let listed=null,directError=null;
+    try {listed=await direct(source,a,b,refresh);} catch(e){directError=e;}
+    if(listed) return {...listed,description:listed.description+'.'};
+    if(fiatNames[from]||fiatNames[to]) {
+        const fiat=fiatNames[from]?from:to, coin=fiatNames[from]?to:from;
+        const c=getName(coin);
+        if(c==='USDT'&&directError) throw directError;
+        let q;
+        if(c!=='USDT') {
+            q=await direct(source,c,'USDT',refresh);
+            if(!q) throw directError||new Error('На '+sourceNames[source]+' нет доступной пары '+c+'/USDT.');
+            const stable=await paprikaRate('usdt-tether',fiat,refresh);
+            q=multiply(q,stable,sourceNames[source]+' Spot '+c+'/USDT × CoinPaprika USDT/'+fiat+'. Кросс-курс, не прямая котировка.');
+        } else {
+            const stable=await paprikaRate('usdt-tether',fiat,refresh);
+            q={...stable,description:'USDT/'+fiat+' — курс CoinPaprika (прямая пара на бирже недоступна).'};
+        }
+        return fiatNames[from]?invert(q):q;
+    }
+    if(a==='USDT'||b==='USDT') throw directError||new Error('На '+sourceNames[source]+' нет доступной пары '+a+'/'+b+'.');
+    const [x,y]=await Promise.all([direct(source,a,'USDT',refresh),direct(source,b,'USDT',refresh)]);
+    if(!x||!y) throw directError||new Error('На '+sourceNames[source]+' нет доступной прямой пары или кросс-курса через USDT.');
+    return multiply(x,invert(y),sourceNames[source]+' Spot · кросс-курс '+a+'/USDT и '+b+'/USDT, не прямая котировка.');
+}
+function resetManualDirection() {
+    const f=getName(el('from').value),t=getName(el('to').value);
+    el('manualDirection').value=preferReverse(f,t)?'reverse':'forward';
+}
+function updateManualLabels() {
+    const f=getName(el('from').value),t=getName(el('to').value);
+    el('manualForward').textContent='1 '+f+' в '+t;
+    el('manualReverse').textContent='1 '+t+' в '+f;
+    const reverse=el('manualDirection').value==='reverse';
+    el('manualLabel').textContent='Цена: 1 '+(reverse?t:f)+' = ? '+(reverse?f:t);
+    el('manualRate').placeholder='Введите цену в '+(reverse?f:t);
+}
+function updateSourceUI() {
+    const source=el('source').value, manual=source==='manual';
+    const f=getName(el('from').value),t=getName(el('to').value);
+    el('manualField').hidden=!manual;
+    el('manualRate').disabled=!manual;
+    el('manualDirection').disabled=!manual;
+    updateManualLabels();
+    el('sourceHint').textContent=manual?'Рассчитайте сумму по собственной цене без запроса к бирже.':
+        source==='paprika'?'Курс по нескольким рынкам; данные могут запаздывать.':
+        'Последняя цена спотовой пары '+sourceNames[source]+'. Если прямой пары нет, возможен кросс-курс; USD и USDT не равны.';
+    el('convertButton').textContent=manual?'Рассчитать':'Конвертировать / обновить курс';
+}
+async function convertCrypto(refresh=true) {
+    const token=++revision;
+    const amount=inputNumber(el('amount').value);
+    const from=el('from').value,to=el('to').value,source=el('source').value;
+    el('result').style.display='block';
+    el('status').textContent='';
+    el('status').className='status';
+    for(const id of ['rate','reverseRate','change','updated'])el(id).textContent='—';
+    el('change').className='';
+    if(!Number.isFinite(amount)||amount<0) {el('resultMain').textContent='Введите корректное количество';return;}
+    el('resultMain').textContent='Загрузка...';
+    try {
+        let q;
+        if(source==='manual') {
+            const price=from===to?1:inputNumber(el('manualRate').value);
+            if(!isPositive(price)){el('resultMain').textContent='Введите положительную цену';return;}
+            const rate=el('manualDirection').value==='reverse'?1/price:price;
+            q={rate,change:null,updated:null,description:'Ручной курс — заданная вами цена, не рыночная котировка.'};
+        } else if(source==='paprika')q=await paprikaRate(from,to,refresh);
+        else q=await exchangeRate(source,from,to,refresh);
+        if(token!==revision)return;
+        const {rate,change,updated,description}=q;
+        if(!isPositive(rate)||!isPositive(1/rate)||!Number.isFinite(amount*rate))throw new Error('Некорректный результат');
+        const f=getName(from),t=getName(to);
+        el('resultMain').textContent=`${formatNumber(amount)} ${f} = ${formatNumber(amount*rate)} ${t}`;
+        el('rate').textContent=`1 ${f} = ${formatNumber(rate)} ${t}`;
+        el('reverseRate').textContent=`1 ${t} = ${formatNumber(1/rate)} ${f}`;
+        el('change').textContent=Number.isFinite(change)?`${change>=0.005?'+':''}${(Math.abs(change)<0.005?0:change).toLocaleString('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2})}%`:'—';
+        el('change').className=change>0?'positive':change<0?'negative':'';
+        el('updated').textContent=Number.isFinite(updated)?new Date(updated).toLocaleString('ru-RU'):'—';
+        const age=Number.isFinite(updated)?Date.now()-updated:null;
+        const freshness=age!==null&&age>120000?' Котировка старше '+Math.floor(age/60000)+' мин.':'';
+        el('status').textContent=description+' Расчёт без комиссий и спреда.'+(Number.isFinite(updated)?' *Время данных; для кросс-курса — наиболее раннее.':'')+freshness;
+    }catch(error) {
+        if(token!==revision)return;
+        el('resultMain').textContent='Не удалось получить курс';
+        el('status').textContent=String(error.message||error)+' Выберите другой источник или ручной курс.';
+        el('status').className='status error';
     }
 }
 function schedule() {
-    ++revision;
-    clearTimeout(timer);
-    el('result').style.display = 'none';
-    timer = setTimeout(() => convertCrypto(false),350);
+    ++revision; clearTimeout(timer);
+    el('result').style.display='none';
+    timer=setTimeout(()=>convertCrypto(false),350);
 }
 el('amount').addEventListener('input',schedule);
-el('from').addEventListener('change',schedule);
-el('to').addEventListener('change',schedule);
-el('swap').addEventListener('click',() => {
-    const old = el('from').value;
-    el('from').value = el('to').value;
-    el('to').value = old;
-    schedule();
+el('manualRate').addEventListener('input',schedule);
+el('manualDirection').addEventListener('change',()=>{
+    el('manualRate').value='';
+    updateManualLabels();schedule();
 });
+el('source').addEventListener('change',()=>{updateSourceUI();schedule();});
+for(const id of ['from','to'])el(id).addEventListener('change',()=>{
+    el('manualRate').value=''; resetManualDirection();updateSourceUI();schedule();
+});
+el('swap').addEventListener('click',()=>{
+    const old=el('from').value;
+    el('from').value=el('to').value;el('to').value=old;
+    el('manualDirection').value=el('manualDirection').value==='reverse'?'forward':'reverse';
+    updateSourceUI();schedule();
+});
+el('convertButton').addEventListener('click',()=>{clearTimeout(timer);convertCrypto(true);});
+resetManualDirection();
+updateSourceUI();
+
 </script>
 </body>
 </html>

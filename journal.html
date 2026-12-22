@@ -21,6 +21,9 @@ dialog{background:#152038;color:var(--text);border:1px solid #405175;border-radi
 .gallery-caption{display:block;padding:7px 4px 2px;color:var(--muted);font-size:12px;font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(max-width:620px){.table .gallery-row td{padding-left:10px;padding-right:10px}.gallery-thumb{width:calc(94vw - 42px);max-width:480px}}
 .auto-backup{align-items:flex-start}.auto-backup .auto-info{flex:1;min-width:min(100%,290px)}.auto-backup .actions{align-self:center}.auto-backup #autoStatus{margin-top:7px;overflow-wrap:anywhere}.auto-backup #autoStatus.success{color:var(--green)}.auto-backup #autoStatus.error{color:var(--red)}.auto-backup #autoStatus.warning{color:#ffdc91}
+.analytics{margin-top:12px;padding:18px 18px 14px;min-width:0}.analytics-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}.analytics-head h2{margin:0 0 3px;font-size:19px;line-height:1.35}.analytics-head p,.analytics-coverage,.analytics-note{font-size:12px;color:var(--muted);margin:3px 0}.analytics-total{text-align:right;min-width:0;max-width:100%}.analytics-total small{display:block;color:var(--muted);font-size:12px}.analytics-total strong{display:block;font-size:23px;line-height:1.25;overflow-wrap:anywhere;letter-spacing:-.4px;font-variant-numeric:tabular-nums}.analytics-coverage{margin:10px 0 12px}.analytics-coverage.warning{color:#ffdc91}.analytics-empty{padding:27px 16px;text-align:center;border:1px dashed #35435e;border-radius:12px;color:var(--muted);font-size:13px}.analytics #profitChart{display:block;width:100%;height:280px;background:#0e172b;border:1px solid #2e3b58;border-radius:12px;outline-offset:3px;cursor:crosshair;touch-action:pan-y}.analytics #profitChart:focus-visible{outline:2px solid #9fbaff}.chart-footer{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:44px;padding:8px 0}.chart-selected{font-size:12px;color:#becce4;min-width:0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}.chart-nav{display:flex;gap:6px;flex-shrink:0}.chart-nav button{padding:5px 12px;min-height:34px}.analytics-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:2px 0 7px}.analytics-metrics>div{border:1px solid #2e3b58;border-radius:10px;padding:10px 12px;background:#111a2e;min-width:0}.analytics-metrics small{font-size:12px;color:var(--muted);display:block}.analytics-metrics strong{display:block;font-size:19px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.analytics-note{line-height:1.55}.analytics-monthly{margin-top:12px;border-top:1px solid var(--border);padding-top:10px}.analytics-monthly summary{cursor:pointer;color:var(--blue);font-size:13px;font-weight:650}.month-wrap{overflow:auto;max-height:300px;margin-top:8px}.month-wrap table{border-collapse:collapse;width:100%;min-width:270px;font-size:13px;text-align:left}.month-wrap td,.month-wrap th{padding:8px 10px;border-bottom:1px solid #ffffff0d}.month-wrap th{font-weight:600;color:var(--muted);background:#152038;position:sticky;top:0}.month-wrap td:last-child,.month-wrap th:last-child{text-align:right}.month-wrap td:nth-child(2),.month-wrap th:nth-child(2){text-align:center}.month-wrap td{overflow-wrap:anywhere}.analytics .analytics-note{margin-top:5px}
+@media(max-width:620px){.analytics{padding:12px}.analytics-head h2{font-size:17px}.analytics-total{text-align:left}.analytics-total strong{font-size:20px}.analytics #profitChart{height:230px}.analytics-metrics{gap:6px}.analytics-metrics>div{padding:8px 7px}.analytics-metrics small{font-size:10px;line-height:1.3}.analytics-metrics strong{font-size:14px;margin-top:3px}.chart-selected{font-size:11px}.chart-nav button{padding:5px 9px}}
+@media(max-width:370px){.analytics-metrics{grid-template-columns:1fr}.analytics-metrics>div{display:flex;justify-content:space-between;align-items:center;gap:6px}.analytics-metrics strong{margin:0}.analytics-metrics small{font-size:11px}}
 </style>
 </head>
 <body><main class="container">
@@ -36,9 +39,22 @@ dialog{background:#152038;color:var(--text);border:1px solid #405175;border-radi
 <input id="search" placeholder="Поиск по паре, названию или заметкам" aria-label="Поиск">
 <select id="filterExchange" aria-label="Фильтр по бирже"><option value="">Все биржи</option></select>
 <select id="filterStatus" aria-label="Фильтр по статусу"><option value="">Все статусы</option><option value="open">Открытые</option><option value="partial">Частично закрытые</option><option value="closed">Закрытые</option></select>
+<select id="filterMarket" aria-label="Фильтр по рынку"><option value="">Все рынки</option><option value="crypto">Криптовалюты</option><option value="stocks">Акции / ETF</option><option value="other">Другие активы</option></select>
 <select id="filterCurrency" aria-label="Валюта итогов"><option value="USD">USD</option><option value="RUB">RUB</option></select>
 <div class="filter-date"><span>С</span><input id="fromDate" type="date" aria-label="С даты"></div><div class="filter-date"><span>По</span><input id="toDate" type="date" aria-label="По дату"></div>
 <button id="resetFilters" class="small">Сбросить</button>
+</section>
+<section class="card analytics" aria-label="Аналитика закрытых сделок">
+  <div class="analytics-head"><div><h2>Динамика накопленной прибыли</h2><p id="analyticsSubtitle">Чистый результат по закрытым сделкам в выбранной валюте.</p></div><div class="analytics-total" id="analyticsTotalBox" hidden><small>Накопленный результат за период</small><strong id="analyticsTotal">—</strong></div></div>
+  <p class="analytics-coverage" id="analyticsCoverage"></p>
+  <div id="analyticsEmpty" class="analytics-empty" hidden></div>
+  <div id="analyticsChartContent" hidden>
+    <canvas id="profitChart" tabindex="0" aria-label="График накопленной чистой прибыли" aria-describedby="chartSelected" height="280">График недоступен. Итоги и статистика по месяцам показаны ниже.</canvas>
+    <div class="chart-footer"><div id="chartSelected" class="chart-selected"></div><div class="chart-nav"><button id="chartPrev" class="small" type="button" aria-label="Предыдущая сделка">←</button><button id="chartNext" class="small" type="button" aria-label="Следующая сделка">→</button></div></div>
+    <div class="analytics-metrics"><div><small>Макс. снижение прибыли</small><strong id="analyticsDrawdown">—</strong></div><div><small>Средняя прибыль</small><strong id="analyticsAvgWin">—</strong></div><div><small>Средний убыток</small><strong id="analyticsAvgLoss">—</strong></div></div>
+    <p class="analytics-note">Снижение считается от предыдущего максимума накопленной прибыли, включая старт с нуля. Это не просадка всего капитала: незакрытые позиции и движения средств не учитываются.</p>
+  </div>
+  <details id="analyticsMonthly" class="analytics-monthly" hidden><summary>Статистика по месяцам</summary><div class="month-wrap"><table><thead><tr><th>Месяц закрытия</th><th>Учтено / закрыто</th><th>Чистый итог</th></tr></thead><tbody id="analyticsMonths"></tbody></table></div></details>
 </section>
 <section class="card" style="margin-top:12px"><div class="summaryline" id="shown">Записей: 0</div><div class="empty" id="empty"><p class="empty-lead">Торговый журнал пока пуст</p><p>Добавьте сделку вручную или перенесите расчёт из криптокалькулятора.</p><button class="primary" id="emptyNew">+ Добавить сделку</button></div><div class="tablewrap" id="tablewrap" hidden><table class="table"><thead><tr><th>Актив / биржа</th><th>Статус</th><th>Период</th><th>Результат</th><th>Доходность</th><th>Графики</th><th>Действия</th></tr></thead><tbody id="tradeRows"></tbody></table></div></section>
 <section class="card archive"><div><h2>Резервная копия и экспорт</h2><p>Архив содержит все сделки и скриншоты. Его можно отправить себе в MAX.</p></div><div class="actions"><button id="backup">Скачать архив</button><button id="restore">Восстановить / импорт</button><button id="excel">Экспорт Excel</button></div></section>
@@ -104,14 +120,117 @@ function normalize(t){if(!t||typeof t!=='object'||!str(t.pair).trim()||!str(t.ex
  return {id:str(t.id,150)||uid(),pair:str(t.pair,80).trim().toUpperCase(),exchange:str(t.exchange,80).trim(),name:str(t.name,160),type:types[t.type]?t.type:'other',side:sides[t.side]?t.side:'mixed',status:statuses[t.status]?t.status:'open',opened,closed:t.status==='closed'?closed:'',pnl,currency,percent:n(t.percent),usd:n(t.usd),rub:n(t.rub),entry:n(t.entry),fees:n(t.fees),funding:n(t.funding),remaining:str(t.remaining,100),levels:str(t.levels,15000),notes:str(t.notes,20000),images:Array.isArray(t.images)?t.images.slice(0,20).map(i=>{if(!i||!isImage(i.data))throw Error('Недопустимый формат скриншота в архиве.');return {data:i.data,name:str(i.name,160),caption:str(i.caption,200)}}):[],source:t.source&&Array.isArray(t.source.rows)&&t.source.rows.length<=20000?t.source:null,sourceNote:str(t.sourceNote,3000),updated:str(t.updated,50)||new Date().toISOString()};
 }
 function valueIn(t,c){if(t.currency===c)return t.pnl;if(c==='USD')return t.usd;if(c==='RUB')return t.rub;return null;}
-function filtered(){const q=$('search').value.trim().toLowerCase(),ex=$('filterExchange').value,st=$('filterStatus').value,a=$('fromDate').value,b=$('toDate').value;return records.filter(t=>{const dt=(t.status==='closed'?t.closed||t.opened:t.opened).slice(0,10);return (!q||[t.pair,t.exchange,t.name,t.notes,t.levels].join(' ').toLowerCase().includes(q))&&(!ex||t.exchange===ex)&&(!st||t.status===st)&&(!a||dt&&dt>=a)&&(!b||dt&&dt<=b)}).sort((a,b)=>(b.closed||b.opened||b.updated).localeCompare(a.closed||a.opened||a.updated))}
+function filtered(){const q=$('search').value.trim().toLowerCase(),ex=$('filterExchange').value,st=$('filterStatus').value,market=$('filterMarket').value,a=$('fromDate').value,b=$('toDate').value;return records.filter(t=>{const dt=(t.status==='closed'?t.closed||t.opened:t.opened).slice(0,10);return (!q||[t.pair,t.exchange,t.name,t.notes,t.levels].join(' ').toLowerCase().includes(q))&&(!ex||t.exchange===ex)&&(!st||t.status===st)&&(!market||(market==='crypto'?['spot','linear','inverse'].includes(t.type):t.type===market))&&(!a||dt&&dt>=a)&&(!b||dt&&dt<=b)}).sort((a,b)=>(b.closed||b.opened||b.updated).localeCompare(a.closed||a.opened||a.updated))}
 function element(tag,txt,cls=''){let e=document.createElement(tag);e.textContent=txt;if(cls)e.className=cls;return e}
 function updateOptions(){const ex=$('filterExchange'),cur=$('filterCurrency'),exval=ex.value,curval=cur.value;ex.replaceChildren(new Option('Все биржи',''));for(const x of [...new Set(records.map(t=>t.exchange))].sort())ex.add(new Option(x,x));ex.value=[...ex.options].some(o=>o.value===exval)?exval:'';cur.replaceChildren(...[...new Set(['USD','RUB',...records.map(t=>t.currency).filter(Boolean)])].map(c=>new Option(c,c)));cur.value=[...cur.options].some(o=>o.value===curval)?curval:'USD'}
+// Analysis uses only the stored closed-trade results; it never fetches or invents exchange rates.
+function analyticsModel(arr,c){
+ const closed=arr.filter(t=>t.status==='closed');
+ const groups=new Map(),dated=[];let undated=0,unconverted=0,winTotal=0,lossTotal=0,wins=0,losses=0;
+ for(const t of closed){
+  const val=valueIn(t,c),valid=Number.isFinite(val),date=validTime(t.closed);
+  if(!date){undated++;continue;}
+  const month=date.slice(0,7);if(!groups.has(month))groups.set(month,{month,count:0,used:0,sum:0});
+  const g=groups.get(month);g.count++;
+  if(!valid){unconverted++;continue;}
+  g.used++;g.sum+=val;dated.push({t,date,val});
+ }
+ dated.sort((a,b)=>a.date.localeCompare(b.date)||String(a.t.id).localeCompare(String(b.t.id)));
+ let cum=0,peak=0,drawdown=0;const points=[{cum:0,val:null,t:null,date:''}];
+ for(const d of dated){
+  cum+=d.val;peak=Math.max(peak,cum);drawdown=Math.max(drawdown,peak-cum);
+  if(d.val>0){wins++;winTotal+=d.val;}else if(d.val<0){losses++;lossTotal+=d.val;}
+  points.push({...d,cum});
+ }
+ // An overflowing sum must never be shown as a genuine zero or as a valid chart.
+ if(!Number.isFinite(cum)||!Number.isFinite(drawdown)||!Number.isFinite(winTotal)||!Number.isFinite(lossTotal)||points.some(p=>!Number.isFinite(p.cum))||[...groups.values()].some(g=>!Number.isFinite(g.sum)))throw Error('Слишком большие значения для построения графика.');
+ return {c,closed:closed.length,used:dated.length,undated,unconverted,points,sum:cum,drawdown,avgWin:wins?winTotal/wins:null,avgLoss:losses?lossTotal/losses:null,months:[...groups.values()].sort((a,b)=>b.month.localeCompare(a.month))};
+}
+let analyticsState=null,chartGeometry=null,chartIndex=0,chartFrame=0;
+function analyticsMoney(v,c){
+ if(v===null||!Number.isFinite(v))return '—';
+ const a=Math.abs(v),digits=['USD','RUB','USDT','USDC'].includes(c)?2:10;
+ return (a>0&&a<10**(-digits)?v.toExponential(3).replace('.',','):fmt(v,digits))+' '+c;
+}
+function renderAnalytics(arr,c){
+ const m=analyticsModel(arr,c);analyticsState=m;chartIndex=m.used;chartGeometry=null;
+ $('analyticsSubtitle').textContent='Чистый результат в '+c+' · по порядку закрытия сделок · выбранные фильтры';
+ const notes=['Учтено '+m.used+' из '+m.closed+' закрытых сделок'];
+ if(m.unconverted)notes.push(m.unconverted+' без результата в '+c);
+ if(m.undated)notes.push(m.undated+' без даты закрытия');
+ $('analyticsCoverage').textContent=notes.join(' · ')+'.'+(m.undated||m.unconverted?' Неполная история.':'');
+ $('analyticsCoverage').className='analytics-coverage'+(m.undated||m.unconverted?' warning':'');
+ $('analyticsTotalBox').hidden=!m.used;$('analyticsChartContent').hidden=!m.used;$('analyticsEmpty').hidden=!!m.used;
+ $('analyticsEmpty').textContent=!m.closed?'Нет закрытых сделок по выбранным фильтрам.':!m.unconverted?'Для графика необходима дата закрытия и результат сделки.':'Нет закрытых сделок с датой и результатом в '+c+'. Выберите другую валюту либо укажите денежный эквивалент в карточке сделки.';
+ $('analyticsTotal').textContent=analyticsMoney(m.used?m.sum:null,c);$('analyticsTotal').className=sign(m.sum);
+ for(const [id,val] of [['analyticsDrawdown',m.used?(m.drawdown?-m.drawdown:0):null],['analyticsAvgWin',m.avgWin],['analyticsAvgLoss',m.avgLoss]]){const el=$(id);el.textContent=analyticsMoney(val,c);el.className=sign(val);}
+ const body=$('analyticsMonths');body.replaceChildren();$('analyticsMonthly').hidden=!m.months.length;
+ const monthFmt=new Intl.DateTimeFormat('ru-RU',{year:'numeric',month:'long',timeZone:'UTC'});
+ for(const g of m.months){const row=document.createElement('tr');row.append(element('td',monthFmt.format(new Date(g.month+'-01T00:00:00Z'))),element('td',g.used+' / '+g.count),element('td',analyticsMoney(g.used?g.sum:null,c),g.used?sign(g.sum):''));body.append(row);}
+ $('profitChart').setAttribute('aria-label','Накопленная прибыль в '+c+'. Учтено '+m.used+' закрытых сделок из '+m.closed+'. Итог '+analyticsMoney(m.used?m.sum:null,c)+'. Стрелками можно выбрать сделку.');
+ if(m.used){updateChartSelection();scheduleProfitChart();}
+}
+function analyticsFallback(e){analyticsState=null;chartGeometry=null;$('analyticsTotalBox').hidden=true;$('analyticsChartContent').hidden=true;$('analyticsMonthly').hidden=true;$('analyticsCoverage').textContent='';$('analyticsEmpty').hidden=false;$('analyticsEmpty').textContent='Не удалось построить аналитику. Сам журнал доступен. '+(e?.message||'');}
+function updateChartSelection(){
+ const m=analyticsState;if(!m?.used)return;
+ const p=m.points[chartIndex];$('chartPrev').disabled=chartIndex===0;$('chartNext').disabled=chartIndex===m.used;
+ $('chartSelected').textContent=chartIndex===0?'Старт выбранного периода · '+analyticsMoney(0,m.c):'#'+chartIndex+' · '+dateLabel(p.date)+' · '+p.t.pair+' · '+p.t.exchange+' · Сделка: '+(p.val>0?'+':'')+analyticsMoney(p.val,m.c)+' · Накоплено: '+analyticsMoney(p.cum,m.c);
+}
+function selectChartPoint(index){if(!analyticsState?.used)return;const next=Math.max(0,Math.min(analyticsState.used,index));if(next!==chartIndex){chartIndex=next;updateChartSelection();scheduleProfitChart();}}
+function scheduleProfitChart(){if(chartFrame)return;chartFrame=requestAnimationFrame(()=>{chartFrame=0;try{drawProfitChart()}catch(e){analyticsFallback(e)}});}
+function axisNumber(v,step){
+ if(Math.abs(v)<Math.abs(step)*1e-8)return '0';
+ const a=Math.abs(v);if(a>=1e9||a<1e-9)return v.toExponential(1).replace('.',',');
+ return v.toLocaleString('ru-RU',{maximumFractionDigits:Math.max(0,Math.min(12,Math.ceil(-Math.log10(step))+1))});
+}
+function drawProfitChart(){
+ const m=analyticsState,canvas=$('profitChart');if(!m?.used||canvas.clientWidth<10||canvas.clientHeight<10)return;
+ const w=canvas.clientWidth,h=canvas.clientHeight,dpr=Math.min(window.devicePixelRatio||1,2.5),cw=Math.round(w*dpr),ch=Math.round(h*dpr);
+ if(canvas.width!==cw||canvas.height!==ch){canvas.width=cw;canvas.height=ch;}
+ const ctx=canvas.getContext('2d');if(!ctx)throw Error('Рисование не поддерживается браузером.');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
+ const points=m.points;let low=Math.min(0,...points.map(p=>p.cum)),high=Math.max(0,...points.map(p=>p.cum));
+ if(low===high){const unit=['USD','RUB','USDT','USDC'].includes(m.c)?.02:1e-8;low=-unit;high=unit;}
+ const span=high-low;if(!Number.isFinite(span)||span<=0)throw Error('Недопустимый диапазон значений.');
+ // Nice, evenly spaced axis levels; clamp the scale to finite numbers.
+ const raw=span/4||Number.MIN_VALUE,mag=10**Math.floor(Math.log10(raw))||raw,k=raw/mag;
+ const step=(k<=1?1:k<=2?2:k<=2.5?2.5:k<=5?5:10)*mag;
+ if(!Number.isFinite(step)||step<=0)throw Error('Недопустимый масштаб.');
+ let bottom=Math.floor(low/step)*step,top=Math.ceil(high/step)*step;
+ if(low===0)bottom=-step*.16;if(high===0)top=step*.16;
+ // Slight extra room above and below an exactly aligned nonzero endpoint.
+ if(low!==0&&Math.abs(low-bottom)<step*1e-6)bottom-=step*.12;
+ if(high!==0&&Math.abs(high-top)<step*1e-6)top+=step*.12;
+ if(!Number.isFinite(top-bottom)||top<=bottom)throw Error('Недопустимый диапазон значений.');
+ const first=Math.ceil(bottom/step-1e-8),last=Math.floor(top/step+1e-8),ticks=[];for(let i=first;i<=last&&ticks.length<12;i++)ticks.push(i*step);
+ ctx.font='12px system-ui,Arial,sans-serif';let labelWidth=0;for(const tick of ticks)labelWidth=Math.max(labelWidth,ctx.measureText(axisNumber(tick,step)).width);
+ const left=Math.max(42,Math.min(w*.42,labelWidth+17)),right=w-17,yTop=17,yBottom=h-33;
+ if(right<=left)return;
+ const px=i=>left+(right-left)*i/m.used,py=v=>yBottom-(v-bottom)/(top-bottom)*(yBottom-yTop),zero=py(0);
+ chartGeometry={left,right,w};
+ ctx.lineWidth=1;ctx.font='12px system-ui,Arial,sans-serif';ctx.textBaseline='middle';ctx.textAlign='right';
+ for(const v of ticks){const y=py(v);ctx.fillStyle='#a1aec8';ctx.fillText(axisNumber(v,step),left-9,y);ctx.strokeStyle=Math.abs(v)<Math.abs(step)*1e-8?'#697994':'#293651';ctx.setLineDash(Math.abs(v)<Math.abs(step)*1e-8?[5,4]:[]);ctx.beginPath();ctx.moveTo(left,y);ctx.lineTo(right,y);ctx.stroke();}ctx.setLineDash([]);
+ const grad=ctx.createLinearGradient(0,yTop,0,yBottom);grad.addColorStop(0,'rgba(87,153,255,.32)');grad.addColorStop(1,'rgba(87,153,255,.04)');ctx.fillStyle=grad;
+ ctx.beginPath();ctx.moveTo(left,zero);for(let i=0;i<points.length;i++)ctx.lineTo(px(i),py(points[i].cum));ctx.lineTo(right,zero);ctx.closePath();ctx.fill();
+ ctx.strokeStyle='#81b4ff';ctx.lineWidth=2;ctx.lineJoin='round';ctx.lineCap='round';ctx.beginPath();for(let i=0;i<points.length;i++){const x=px(i),y=py(points[i].cum);if(!i)ctx.moveTo(x,y);else ctx.lineTo(x,y);}ctx.stroke();
+ if(m.used<=40){for(let i=0;i<=m.used;i++){ctx.beginPath();ctx.fillStyle=i===0?'#b9c9e6':points[i].val<0?'#ff818a':points[i].val>0?'#57e2a5':'#b9c9e6';ctx.arc(px(i),py(points[i].cum),3,0,Math.PI*2);ctx.fill();}}
+ const chosen=points[chartIndex],cx=px(chartIndex),cy=py(chosen.cum);ctx.strokeStyle='#7a8aaf';ctx.lineWidth=1;ctx.setLineDash([3,5]);ctx.beginPath();ctx.moveTo(cx,yTop);ctx.lineTo(cx,yBottom);ctx.stroke();ctx.setLineDash([]);ctx.beginPath();ctx.arc(cx,cy,5,0,Math.PI*2);ctx.fillStyle='#e3eeff';ctx.fill();ctx.strokeStyle='#2d6fdb';ctx.lineWidth=2;ctx.stroke();
+ const count=Math.max(1,Math.min(m.used,Math.floor((right-left)/58))),xs=[...new Set(Array.from({length:count+1},(_,i)=>Math.round(i*m.used/count)))];ctx.font='11px system-ui,Arial,sans-serif';ctx.fillStyle='#a1aec8';ctx.textBaseline='top';for(const i of xs){ctx.textAlign=i===0?'left':i===m.used?'right':'center';ctx.fillText(i===0?'Старт':'#'+i,px(i),yBottom+10);}
+}
+function initAnalyticsChart(){
+ const cv=$('profitChart');
+ const selectAt=e=>{if(!chartGeometry||!analyticsState?.used)return;const r=cv.getBoundingClientRect(),x=e.clientX-r.left-cv.clientLeft,g=chartGeometry;selectChartPoint(Math.round((x-g.left)/(g.right-g.left)*analyticsState.used));};
+ cv.addEventListener('pointermove',e=>{if(e.pointerType==='mouse')selectAt(e)});cv.addEventListener('click',selectAt);
+ cv.addEventListener('keydown',e=>{if(!analyticsState?.used)return;const targets={ArrowLeft:chartIndex-1,ArrowRight:chartIndex+1,Home:0,End:analyticsState.used};if(Object.hasOwn(targets,e.key)){e.preventDefault();selectChartPoint(targets[e.key]);}});
+ $('chartPrev').onclick=()=>selectChartPoint(chartIndex-1);$('chartNext').onclick=()=>selectChartPoint(chartIndex+1);
+ if(typeof ResizeObserver==='function'){const observer=new ResizeObserver(()=>{if(analyticsState?.used)scheduleProfitChart();});observer.observe(cv);}else window.addEventListener('resize',()=>{if(analyticsState?.used)scheduleProfitChart();});
+}
+
 function render(){updateOptions();const arr=filtered(),c=$('filterCurrency').value,closed=arr.filter(t=>t.status==='closed'),known=closed.filter(t=>t.pnl!==null),wins=known.filter(t=>t.pnl>0).length,losses=known.filter(t=>t.pnl<0).length,vals=closed.map(t=>valueIn(t,c)).filter(v=>v!==null),sum=vals.reduce((s,v)=>s+v,0);
  $('statTotal').textContent=arr.length;$('statOpen').textContent=arr.filter(t=>t.status!=='closed').length+' незавершённых';
  $('statProfit').textContent=vals.length?money(sum,c):'—';$('statProfit').className=vals.length?sign(sum):'';$('statCurrencyCaption').textContent=vals.length+' из '+closed.length+' закрытых в '+c+(closed.length>vals.length?' · не все пересчитаны':'');
  $('statWins').replaceChildren(element('span',String(wins),'profit'),document.createTextNode(' / '),element('span',String(losses),'loss'));$('statWins').querySelectorAll('span').forEach(e=>e.style.fontSize='inherit');
  $('statNeutral').textContent=(known.length-wins-losses)+' безубыточных · '+(closed.length-known.length)+' без итога';$('statRate').textContent=known.length?fmt(100*wins/known.length,1)+' %':'—';
+ try{renderAnalytics(arr,c)}catch(e){analyticsFallback(e)}
  $('shown').textContent='Показано '+arr.length+' из '+records.length+' записей';$('empty').hidden=arr.length>0;$('tablewrap').hidden=!arr.length;if(!arr.length)$('empty').querySelector('.empty-lead').textContent=records.length?'По фильтрам ничего не найдено':'Торговый журнал пока пуст';
  const body=$('tradeRows');body.replaceChildren();for(const t of arr){const tr=document.createElement('tr');const td=()=>{let e=document.createElement('td');tr.append(e);return e};
  let x=td();x.append(element('div',t.pair,'market'),element('span',t.exchange+' · '+types[t.type]+' · '+sides[t.side],'sub'));if(t.name)x.append(element('span',t.name,'sub'));
@@ -350,9 +469,10 @@ $('tradeForm').onsubmit=saveTrade;for(const id of ['opened','closed','tradeStatu
 $('addImages').onclick=()=>$('imageFile').click();$('imageFile').onchange=e=>{addScreens([...e.target.files]);e.target.value=''};
 $('drop').ondragover=e=>{e.preventDefault();$('drop').classList.add('active')};$('drop').ondragleave=()=>$('drop').classList.remove('active');$('drop').ondrop=e=>{e.preventDefault();$('drop').classList.remove('active');addScreens([...e.dataTransfer.files])};
 document.addEventListener('paste',e=>{if(!$('editor').open)return;const fs=[...e.clipboardData.items].filter(i=>i.kind==='file'&&i.type.startsWith('image/')).map(i=>i.getAsFile()).filter(Boolean);if(fs.length){e.preventDefault();addScreens(fs)}});
-for(const f of ['search','filterExchange','filterStatus','filterCurrency','fromDate','toDate'])$(f).addEventListener(f==='search'?'input':'change',render);
-$('resetFilters').onclick=()=>{for(const f of ['search','filterExchange','filterStatus','fromDate','toDate'])$(f).value='';$('filterCurrency').value='USD';render()};
+for(const f of ['search','filterExchange','filterStatus','filterMarket','filterCurrency','fromDate','toDate'])$(f).addEventListener(f==='search'?'input':'change',render);
+$('resetFilters').onclick=()=>{for(const f of ['search','filterExchange','filterStatus','filterMarket','fromDate','toDate'])$(f).value='';$('filterCurrency').value='USD';render()};
 $('backup').onclick=backup;$('restore').onclick=()=>$('importFile').click();$('importFile').onchange=e=>{if(e.target.files[0])importFile(e.target.files[0]);e.target.value=''};
 $('excel').onclick=()=>{download(excelBlob(filtered()),'finraschet-trades-'+stamp()+'.xlsx');setStatus('Excel подготовлен: '+filtered().length+' записей по текущим фильтрам. Скриншоты хранятся в JSON-архиве.','success')};
+initAnalyticsChart();
 (async()=>{try{db=await dbOpen();records=await readAll();render();setStatus('✓ Журнал готов. Записи сохраняются в браузере.','success');void autoInit()}catch(e){setStatus('Хранилище недоступно: '+e.message+'. Откройте в обычном режиме браузера.','error');for(const id of ['newTrade','emptyNew','fromCalc','backup','restore','excel','autoChoose'])$(id).disabled=true;$('autoStatus').textContent='Автокопирование недоступно: журнал не загружен.'}})();
 </script></body></html>

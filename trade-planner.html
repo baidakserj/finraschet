@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Планировщик сделок — ФинРасчёт</title>
+<meta name="description" content="Моделирование торговых сделок Spot, Linear и Inverse: лесенка входов, средняя цена, комиссии, частичные выходы и финансовый результат.">
+<style>
+:root{color-scheme:dark;--bg:#0b1020;--card:#151e33;--field:#0e1728;--line:#33415c;--text:#f0f3ff;--muted:#a5b3cd;--blue:#8ebeff;--green:#57dda0;--red:#ff8790;--gold:#ffda8c;font:15px/1.5 system-ui,-apple-system,Arial,sans-serif}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 2% 0%,#23396f 0,transparent 37%),radial-gradient(ellipse at 100% 100%,#3b1c58 0,transparent 42%),var(--bg);color:var(--text)}button,input,select{font:inherit}button{cursor:pointer;color:var(--text);background:#24324c;border:1px solid var(--line);border-radius:11px;padding:10px 15px;font-weight:650}button:hover{background:#324360}button:disabled{opacity:.5;cursor:not-allowed}button.primary{background:linear-gradient(100deg,#2478ee,#795ee8);border:none;color:white}button.primary:hover{filter:brightness(1.12)}button.small{font-size:13px;padding:6px 10px}button.danger{color:var(--red)}button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid #aacaff;outline-offset:3px}input,select{background:var(--field);border:1px solid var(--line);color:var(--text);min-width:0;width:100%;padding:10px 11px;border-radius:9px}input::placeholder{color:#8794ad}input:disabled,select:disabled{opacity:.55}input[aria-invalid=true]{border-color:var(--red)}label{display:block;color:#cad5eb;font-size:13px}label input,label select{display:block;margin-top:5px}a{color:var(--blue)}.container{width:min(1200px,94%);margin:auto;padding:25px 0 42px}.back{text-decoration:none;transition:color .2s}.back:hover{color:#8f7cff}.hero{text-align:center;margin:26px 0 24px}.hero h1{font-size:clamp(29px,4vw,43px);margin:0 0 6px;line-height:1.15;letter-spacing:-1px}.hero p{margin:0;color:var(--muted)}.card{padding:18px;margin:12px 0;border:1px solid #2b3651;background:linear-gradient(145deg,#17223b,#131b30);border-radius:18px;box-shadow:0 8px 26px #0002;min-width:0}.card h2{margin:0 0 12px;font-size:20px;line-height:1.3}.head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}.head h2{margin:0}.form-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}.form-grid .pair-field{grid-column:span 2}.hint{color:var(--muted);font-size:12px;margin:8px 0 0;line-height:1.55}.hint.warning{color:var(--gold)}.actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.tablewrap{overflow:auto;max-height:510px;margin-top:12px}.tablewrap table{width:100%;border-collapse:collapse;min-width:920px;text-align:right;font-size:13px;font-variant-numeric:tabular-nums}.tablewrap th{color:var(--muted);font-size:12px;font-weight:600;background:#162138;position:sticky;top:0;padding:10px 8px;z-index:1}.tablewrap td{padding:7px 8px;border-top:1px solid #ffffff0b;white-space:nowrap}.tablewrap td:first-child,.tablewrap th:first-child{text-align:center}.tablewrap input{min-width:104px;padding:8px 9px;max-width:180px}.tablewrap .entry-input{width:145px}.tablewrap .step-input{width:112px}.tablewrap .step-input input{min-width:76px;width:98px}input[data-derived="true"]{border-color:#526b92;color:var(--blue)}.tablewrap .exit-input{width:150px}.tablewrap td:last-child,.tablewrap th:last-child{text-align:center}.tablewrap tr:hover td{background:#ffffff03}.row-index{color:var(--muted)}.numeric{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.profit{color:var(--green)!important}.loss{color:var(--red)!important}.overview{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:12px 0}.metric{padding:13px;border:1px solid #2e3b58;border-radius:12px;background:#101a2d;min-width:0}.metric small{display:block;color:var(--muted);font-size:12px;line-height:1.35}.metric strong{display:block;font-size:clamp(16px,2vw,24px);line-height:1.35;margin-top:6px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;letter-spacing:-.3px}.metric .unit{font-size:11px;color:var(--muted);display:block}.ladder-controls{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) auto;gap:10px;align-items:end;padding:12px;border:1px solid #2e3b58;border-radius:12px;background:#111b2d;margin:10px 0}.ladder-controls label{font-size:12px}.ladder-controls input{padding:8px 9px}.scenario-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:14px;align-items:start}.scenario-result{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.scenario-card .overview{grid-template-columns:repeat(3,minmax(0,1fr))}.error{color:var(--red);font-size:13px;overflow-wrap:anywhere}.status{color:var(--muted);font-size:12px;margin:6px 0 0}.chart{display:block;width:100%;height:250px;background:#0e1728;border:1px solid #2e3b58;border-radius:12px;margin:14px 0 0}.footer{text-align:center;font-size:12px;color:var(--muted);margin:25px 0 0}[hidden]{display:none!important}.compact{margin-top:0}.clock{font-size:13px;color:var(--muted)}.wide{grid-column:1/-1}
+.risk-advanced{margin:10px 0 2px}.risk-advanced summary,.optional-section summary{cursor:pointer;color:var(--blue);font-size:13px;font-weight:650;padding:7px 0}.risk-advanced[open] summary{margin-bottom:9px}.risk-notice{margin:10px 0 2px;color:var(--gold);font-size:13px;line-height:1.55}.risk-compact{display:flex;flex-wrap:wrap;gap:12px 22px;align-items:center;margin:10px 0}.risk-compact>div{flex:1;min-width:145px}.risk-compact small{display:block;color:var(--muted);font-size:12px}.risk-compact strong{display:block;font-size:clamp(17px,2.4vw,25px);overflow-wrap:anywhere;line-height:1.35}.risk-compact strong#lastLiq{color:var(--gold)}.risk-box{margin:12px 0;padding:14px;border:1px solid #394765;background:#101a2d;border-radius:12px}.risk-box h3{margin:0 0 10px;font-size:16px}.risk-table table{min-width:780px}.risk-table td:last-child,.risk-table th:last-child{text-align:left;white-space:normal;min-width:170px}.risk-table input{max-width:130px}.risk-warn{color:var(--gold)!important}.risk-col{min-width:145px}.risk-col:not([hidden]){white-space:nowrap}.risk-status{color:var(--muted);font-size:13px;margin:9px 0 0}.risk-table td{vertical-align:middle}.risk-box .hint a{white-space:normal}@media(max-width:850px){.form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.overview{grid-template-columns:repeat(2,minmax(0,1fr))}.ladder-controls{grid-template-columns:repeat(2,minmax(0,1fr))}.ladder-controls button{grid-column:1/-1}.scenario-grid{grid-template-columns:1fr}}
+@media(max-width:560px){.container{padding-top:14px}.hero{margin:20px 0}.hero p{font-size:13px}.card{padding:12px}.card h2{font-size:17px}.metric{padding:10px}.metric strong{font-size:16px}.actions button{font-size:12px}.scenario-card .overview{grid-template-columns:1fr 1fr}.chart{height:220px}.tablewrap{max-height:470px}.form-grid{gap:9px}}
+</style>
+</head>
+<body><main class="container">
+<a class="back" href="index.html">← Все калькуляторы</a>
+<header class="hero"><h1>Планировщик сделок</h1><p>Укажите пару, плечо и цены входов — средняя цена, маржа и предполагаемая ликвидация рассчитаются автоматически.</p></header>
+<section class="card" aria-label="Параметры сделки">
+<div class="head"><h2>Параметры сделки</h2><div class="actions"><button id="example" class="small">Загрузить пример</button><button id="reset" class="small">Очистить</button></div></div>
+<div class="form-grid">
+<label class="pair-field">Торговая пара <input id="pair" value="LTC/USDT" maxlength="40" placeholder="Например, ETH/BTC" autocomplete="off"></label>
+<label>Рынок <select id="mode"><option value="spot">Spot</option><option value="linear">Futures Linear</option><option value="inverse">Futures Inverse</option></select></label>
+<label>Направление <select id="side"><option value="long">Long / покупка</option><option value="short">Short</option></select></label>
+<label>Плечо <input id="leverage" inputmode="decimal" value="1"></label>
+<label id="marginModeWrap" hidden>Режим маржи <select id="marginMode"><option value="isolated">Изолированная (Isolated)</option><option value="cross">Кросс (Cross)</option><option value="portfolio">Портфельная</option></select></label>
+<label>Размер входа <select id="unit"><option value="quote">Сумма ордера</option><option value="base">Количество монет</option></select></label>
+<label>Комиссия входа, % <input id="feeIn" inputmode="decimal" value="0,10"></label>
+<label>Комиссия выхода, % <input id="feeOut" inputmode="decimal" value="0,10"></label>
+<label id="fundingWrap" hidden>Ожидаемый Funding, <span id="fundingUnit">USDT</span><input id="funding" inputmode="decimal" value="0" placeholder="− расход, + доход"></label>
+</div>
+<p class="hint" id="modeHint"></p><p class="hint" id="feeHint"></p>
+</section>
+<section class="card">
+<div class="head"><h2>Лесенка входов</h2><div class="actions"><button id="addEntry" class="small primary">+ Добавить вход</button></div></div>
+<details id="ladderDetails"><summary style="cursor:pointer;color:var(--blue);font-size:13px;font-weight:650">Сформировать лесенку автоматически</summary>
+<div class="ladder-controls">
+<label>Первый уровень <input id="ladderPrice" inputmode="decimal" placeholder="100"></label>
+<label>Шаг от первого, % <input id="ladderStep" inputmode="decimal" placeholder="5" value="5"></label>
+<label>Количество входов <input id="ladderCount" inputmode="numeric" value="3"></label>
+<label>Размер каждого, <span id="ladderUnit">USDT</span> <input id="ladderSize" inputmode="decimal" placeholder="100"></label>
+<button id="generate" class="primary">Создать</button>
+</div><p class="hint">Для Long уровни ниже первого, для Short — выше. Шаг считается от цены первого входа, размеры одинаковые. Создание заменит текущую лесенку входов.</p><p class="error" id="ladderError" hidden></p></details>
+<p class="hint" id="stepHint"></p><div class="tablewrap"><table><thead><tr><th>№</th><th>Цена, <span id="entryPriceUnit">USDT</span></th><th>Размер, <span id="entrySizeUnit">USDT</span></th><th>Шаг от предыдущего, %</th><th>Отступ от 1-го</th><th>Объём позиции</th><th>Средняя цена</th><th>Капитал на вход*</th><th id="liqHead" class="risk-col" hidden>Ликвидация ≈</th><th></th></tr></thead><tbody id="entries"></tbody></table></div>
+<div id="liquidationSection" class="risk-box" hidden>
+<div id="riskSummary">
+<div class="risk-compact">
+<div><small>Ликвидация после всех входов (примерно)</small><strong id="lastLiq">—</strong></div>
+<div><small>Расстояние от средней цены до ликвидации</small><strong id="lastDistance">—</strong></div>
+</div>
+<p class="risk-notice" id="riskAssumptions"></p>
+</div>
+<p class="risk-status" id="liqStatus" role="status"></p>
+<details id="riskDetails" class="risk-advanced">
+<summary>Уточнить ликвидацию и добавить обеспечение (необязательно)</summary>
+<div class="form-grid">
+<label>Поддерживающая маржа (MMR), % <input id="mmr" inputmode="decimal" placeholder="Авто: 0,5"></label>
+<label>Комиссия тейкера, % <input id="liqFee" inputmode="decimal" placeholder="Авто: комиссия выхода"></label>
+<label>Вычет поддерж. маржи, <span id="deductUnit">USDT</span><input id="mmDeduction" inputmode="decimal" value="0" placeholder="Авто: 0"></label>
+</div>
+<p class="hint" id="riskIntro">Оставьте поля как есть для примерной оценки. Для более точной сверки введите реальные MMR, комиссию тейкера и вычет для выбранного инструмента и уровня риска на бирже. При смене пары или рынка эти параметры сбрасываются.</p>
+<div class="tablewrap risk-table"><table><thead><tr><th>Вход №</th><th>Цена входа</th><th>Доп. маржа, <span id="extraUnit">USDT</span>*</th><th>MMR, % (если меняется)</th><th>Вычет, <span id="rowDeductUnit">USDT</span> (если меняется)</th><th>Ликвидация ≈</th><th>Расстояние от средней цены, %</th><th>Проверка уровня</th></tr></thead><tbody id="riskRows"></tbody></table></div>
+<p class="hint">* Дополнительная маржа — сумма сверх начальной маржи, внесённая именно на этом шаге. Пусто = 0. MMR и вычет в строке заменяют общие значения только для этого шага.</p>
+<div class="overview"><div class="metric"><small>Доп. обеспечение всего</small><strong id="extraTotal">—</strong></div><div class="metric"><small>Капитал на вход + доп. обеспечение*</small><strong id="riskCapital">—</strong></div></div>
+<p class="hint">* Без резерва на выход; показатели доходности ниже рассчитаны на капитал без дополнительного обеспечения.</p>
+<p class="hint warning">Модель Bybit UTA для изолированной маржи. Биржа использует Mark Price (цену маркировки), а не последнюю цену. Не учитываются изменение обеспечения из-за Funding, автодобавление маржи, частичная ликвидация, изменение уровня риска между доборами и сброс средней цены при расчётных сессиях USDC. <a href="https://www.bybit.com/en/help-center/article/UTA-Trading-Rules-Liquidation-Process" target="_blank" rel="noopener noreferrer">Формулы Bybit UTA</a>.</p>
+</details>
+</div>
+<p class="error" id="entryError" role="status" hidden></p><p class="hint">Порядок строк — предполагаемая последовательность исполнения. <span id="capitalHint"></span></p>
+<div class="overview">
+<div class="metric"><small>Полный размер позиции</small><strong id="totalQty">—</strong></div>
+<div class="metric"><small>Средняя цена входа</small><strong id="avg">—</strong></div>
+<div class="metric"><small id="marginLabel">Стоимость входов</small><strong id="margin">—</strong></div>
+<div class="metric"><small>Капитал на вход*</small><strong id="capital">—</strong></div>
+<div class="metric"><small>Номинал по входам</small><strong id="notional">—</strong></div>
+<div class="metric"><small>Комиссии входа</small><strong id="entryFees">—</strong></div>
+<div class="metric"><small>Безубыток полного выхода</small><strong id="breakeven">—</strong></div>
+<div class="metric"><small>Сдвиг к безубытку</small><strong id="beDelta">—</strong></div>
+</div>
+</section>
+<section class="card">
+<div class="head"><h2>План частичных закрытий</h2><div class="actions"><button id="addExit" class="small primary">+ Добавить выход</button><button id="fillRest" class="small">Закрыть остаток последним</button></div></div>
+<p class="hint" id="exitTargetHint"></p><div class="tablewrap"><table><thead><tr><th>№</th><th>Цена выхода, <span id="exitPriceUnit">USDT</span></th><th>От средней цены, %</th><th>Доля исходной позиции, %</th><th>Закрываемый объём</th><th>Результат до расходов</th><th>Чистый результат</th><th>Остаток позиции</th><th></th></tr></thead><tbody id="exits"></tbody></table></div>
+<p class="error" id="exitError" role="status" hidden></p><p class="hint">Все входы считаются исполненными до первого выхода. Доли считаются от полной исходной позиции, а не от остатка. Комиссии входа и ожидаемый Funding распределяются пропорционально закрываемой доле.</p>
+<div class="overview"><div class="metric"><small>Запланировано закрыть</small><strong id="closePct">—</strong></div><div class="metric"><small>Остаток позиции</small><strong id="remaining">—</strong></div><div class="metric"><small>Чистый итог по выходам</small><strong id="exitNet">—</strong></div><div class="metric"><small title="Чистый результат ÷ капитал на вход × 100%. Дополнительная маржа не включена.">Чистая доходность на вложенный капитал, %</small><strong id="exitReturn">—</strong></div></div>
+</section>
+<section class="card scenario-card">
+<h2>Сценарий полного закрытия</h2>
+<div class="scenario-grid"><div><label>Предполагаемая цена выхода, <span id="scenarioUnit">USDT</span><input id="scenario" inputmode="decimal" value="85" placeholder="Необязательно"></label><label style="margin-top:10px">От средней цены, %<input id="scenarioTarget" inputmode="decimal" maxlength="80" placeholder="Например, 5"></label><p class="hint">Можно ввести цену или процент от средней цены. Отдельный сценарий: вся позиция закрывается по этой цене. Не суммируется с планом частичных выходов.</p><p class="error" id="scenarioError" hidden></p></div>
+<div class="scenario-result"><div class="metric"><small>Чистый результат</small><strong id="scenarioNet">—</strong></div><div class="metric"><small title="Чистый результат ÷ капитал на вход × 100%. Дополнительная маржа не включена.">Чистая доходность на вложенный капитал, %</small><strong id="scenarioReturn">—</strong></div><div class="metric"><small>Результат до расходов</small><strong id="scenarioGross">—</strong></div><div class="metric"><small>Все комиссии</small><strong id="scenarioFees">—</strong></div></div></div>
+<div class="overview" id="combinedBox" hidden><div class="metric"><small>Если остаток закрыть по цене сценария: чистый итог всех выходов</small><strong id="combinedNet">—</strong></div><div class="metric"><small title="Чистый результат ÷ капитал на вход × 100%. Дополнительная маржа не включена.">Чистая доходность на вложенный капитал, %</small><strong id="combinedReturn">—</strong></div><div class="metric"><small>Объём остатка в сценарии</small><strong id="combinedQty">—</strong></div></div>
+</section>
+<section class="card"><div class="head"><h2>Результат при разных ценах выхода</h2><span class="clock" id="chartUnit"></span></div><canvas id="chart" class="chart" height="250" aria-label="График чистого результата при полном закрытии позиции">График недоступен.</canvas><p class="hint" id="chartHint">График показывает расчёт для всей позиции, а не прогноз цены. Пунктир — нулевой результат.</p></section>
+<section class="card"><div class="head"><h2>Сохранение плана</h2><div class="actions"><button id="save" class="primary">Скачать JSON</button><button id="load">Загрузить JSON</button></div></div><input id="file" type="file" accept=".json,application/json" hidden><p class="hint">Параметры и строки автоматически сохраняются в этом браузере, если хранилище доступно. JSON можно перенести на другое устройство. План не записывается в журнал фактических сделок.</p><p class="status" id="saveStatus" role="status"></p></section>
+<p class="hint warning">Это модель исполнения, не торговый сигнал. Ликвидация — условная оценка изолированной маржи по модели Bybit UTA, а не цена с биржи. Расчёт не проверяет доступность плеча, фактическое исполнение, шаг лота, проскальзывание, налоги и биржевые требования к обеспечению. Все эти параметры могут изменить фактический итог.</p>
+<footer class="footer">© ФинРасчёт · Планировщик сделок</footer>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const KEY='finraschet-trade-planner-v1',MAX=100,EPS=1e-8;
+const DEFAULT={pair:'LTC/USDT',mode:'spot',side:'long',leverage:'1',unit:'quote',feeIn:'0,10',feeOut:'0,10',funding:'0',scenario:'85',scenarioTarget:'',marginMode:'isolated',mmr:'',liqFee:'',mmDeduction:'0',entries:[{price:'100',size:'100'},{price:'95',size:'100'},{price:'90',size:'100'}],exits:[{price:'105',pct:'50'},{price:'110',pct:'50'}]};
+const FIELDS=['pair','mode','side','leverage','unit','feeIn','feeOut','funding','scenario','scenarioTarget','marginMode','mmr','liqFee','mmDeduction'];
+const RISK_FIELDS=['mmr','liqFee','mmDeduction'];
+const ROW_RISK=['extra','rowMmr','rowDeduction'];
+const clone=o=>JSON.parse(JSON.stringify(o));
+const parse=v=>{if(typeof v==='number')return Number.isFinite(v)?v:NaN;const s=String(v??'').trim().replace(/[\s\u00a0\u202f]/g,'').replace(',','.');return /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(s)&&Number.isFinite(Number(s))?Number(s):NaN};
+const safe=v=>Number.isFinite(v)&&Math.abs(v)<=1e100;
+const positive=v=>safe(v)&&v>0;
+const format=(v,d=10)=>!Number.isFinite(v)?'—':Math.abs(v)>0&&(Math.abs(v)<10**(-d)||Math.abs(v)>=1e15)?v.toExponential(5).replace('.',','):v.toLocaleString('ru-RU',{maximumFractionDigits:d});
+const money=(v,u)=>Number.isFinite(v)?format(v)+' '+u:'—';
+const pct=v=>Number.isFinite(v)?format(v,4)+' %':'—';
+const sign=v=>!Number.isFinite(v)||v===0?'':v>0?'profit':'loss';
+const stringify=v=>Number.isFinite(v)?String(Number(v.toPrecision(14))).replace('.',','):'';
+function currencies(pair){let [base,quote]=String(pair).toUpperCase().trim().split('/').map(s=>s.trim());return {base:base||'монет',quote:quote||'ед.'};}
+function calcEntries(state){
+ const mode=state.mode, inverse=mode==='inverse', spot=mode==='spot', side=spot||state.side==='long'?1:-1;
+ if(!['spot','linear','inverse'].includes(mode))throw Error('Выберите рынок.');
+ const {base,quote}=currencies(state.pair);
+ if(!/^[A-ZА-Я0-9._-]{1,18}\s*\/\s*[A-ZА-Я0-9._-]{1,18}$/iu.test(state.pair.trim())||base===quote)throw Error('Укажите пару через косую черту, например ETH/BTC.');
+ const settle=inverse?base:quote,positionUnit=inverse?quote:base;
+ const lev=spot?1:parse(state.leverage),fi=parse(state.feeIn)/100,fo=parse(state.feeOut)/100,funding=spot?0:parse(state.funding);
+ if(!positive(lev)||lev<1||lev>1000)throw Error('Плечо должно быть числом от 1 до 1000.');
+ if(!safe(fi)||!safe(fo)||fi<0||fo<0||fi>=1||fo>=1)throw Error('Комиссии должны быть неотрицательными и меньше 100%.');
+ if(!safe(funding))throw Error('Введите ожидаемый Funding числом (− расход, + доход) или 0.');
+ const rows=[],used=[];let qty=0,cost=0,nominal=0,first=null;
+ for(const [i,r] of state.entries.entries()){
+  if(String(r.step??'').trim()&&!positive(parse(r.price)))throw Error('Вход №'+(i+1)+': проверьте шаг в процентах и цену предыдущего входа.');
+  if(!String(r.price).trim()&&!String(r.size).trim()){rows.push(null);continue;}
+  const price=parse(r.price),size=parse(r.size);
+  if(!positive(price)||!positive(size))throw Error('Вход №'+(i+1)+': нужны положительные цена и размер.');
+  if(first===null)first=price;
+  const q=inverse?size:state.unit==='quote'?size/price:size;
+  const n=inverse?q:q*price,c=inverse?q/price:n;
+  if(!positive(q)||!positive(n)||!positive(c))throw Error('Вход №'+(i+1)+': слишком большие или слишком малые числа.');
+  qty+=q;cost+=c;nominal+=n;
+  const avg=inverse?qty/cost:cost/qty,fee=cost*fi,margin=cost/lev,capital=margin+fee;
+  if(![qty,cost,nominal,avg,fee,margin,capital].every(safe)||!positive(capital))throw Error('Слишком большой или маленький объём позиции.');
+  rows.push({qty,avg,capital,delta:(price/first-1)*100});used.push({price,q});
+ }
+ if(!used.length)throw Error('Добавьте хотя бы один вход с ценой и размером.');
+ const avg=inverse?qty/cost:cost/qty,fee=cost*fi,margin=cost/lev,capital=margin+fee;
+ const be=inverse?(side+fo)*qty/(side*cost-fee+funding):(side*cost+fee-funding)/(qty*(side-fo));
+ return {mode,inverse,spot,side,base,quote,settle,positionUnit,lev,fo,fi,funding,qty,cost,nominal,avg,fee,margin,capital,be:positive(be)?be:null,rows,used};
+}
+// Isolated Bybit UTA model; Q is base size for Linear and quote nominal for Inverse.
+function estimateLiq(m,row,mmr,fee,extra,deduction){
+ const q=row.qty,a=row.avg,L=m.lev;
+ let price;
+ if(m.inverse){
+  const cost=q/a;
+  price=m.side===1?q*(1+mmr)/(cost+cost/L+extra/(1+fee)+deduction):q*(1-mmr)/(cost-cost/L-extra/(1-fee)-deduction);
+ }else{
+  const cost=q*a;
+  price=m.side===1?(cost-cost/L-extra/(1-fee)-deduction)/(q*(1-mmr)):(cost+cost/L+extra/(1+fee)+deduction)/(q*(1+mmr));
+ }
+ if(!Number.isFinite(price)||price<=0)return null;
+ return positive(price)?price:null;
+}
+function riskNumber(raw,name,rate=false,blankZero=false){
+ const v=blankZero&&!String(raw??'').trim()?0:parse(raw);
+ if(!safe(v)||v<0||(rate&&v>=100))throw Error(name+': '+(rate?'укажите число от 0 до менее 100%.':'укажите неотрицательное число.'));
+ return rate?v/100:v;
+}
+function calcLiquidations(m,plan){
+ if(m.spot)return {rows:[],status:''};
+ if(plan.marginMode!=='isolated')return {rows:[],status:'Для кросс- и портфельной маржи нужен баланс всего счёта, другие позиции и требования биржи. Расчётная цена не выводится.'};
+ let fee,baseMmr,baseDeduct;
+ try{
+  fee=riskNumber(String(plan.liqFee??'').trim()?plan.liqFee:plan.feeOut,'Комиссия тейкера',true);
+  baseMmr=riskNumber(String(plan.mmr??'').trim()?plan.mmr:'0.5','MMR',true);
+  baseDeduct=riskNumber(plan.mmDeduction,'Вычет поддерживающей маржи',false,true);
+ }catch(e){return {rows:[],status:e.message}}
+ let totalExtra=0,prev=null,blocked=false,unknown=false,extraUnknown=false,last=null;
+ const rows=m.rows.map((row,i)=>{
+  if(!row)return null;
+  const r=plan.entries[i],entry=parse(r.price);
+  let mmr,deduction;
+  const priorCrossed=prev&&prev.lp!==null&&(m.side===1?entry<=prev.lp:entry>=prev.lp);
+  if(priorCrossed)blocked=true;
+  // Incremental extra margin is cumulative; an invalid extra makes later collateral unknown.
+  try{
+   totalExtra+=riskNumber(r.extra,'Доп. маржа',false,true);
+   if(!safe(totalExtra))throw Error('Слишком большое обеспечение.');
+  }catch(e){extraUnknown=true;unknown=true;const res={error:e.message,entry};prev=null;last=res;return res}
+  if(extraUnknown){const res={error:'Неизвестна доп. маржа предыдущих шагов.',entry};last=res;return res}
+  try{
+   mmr=String(r.rowMmr??'').trim()?riskNumber(r.rowMmr,'MMR',true):baseMmr;
+   deduction=String(r.rowDeduction??'').trim()?riskNumber(r.rowDeduction,'Вычет'):baseDeduct;
+  }catch(e){unknown=true;const res={error:e.message,entry,extra:totalExtra};prev=null;last=res;return res}
+  const lp=estimateLiq(m,row,mmr,fee,totalExtra,deduction);
+  const distance=lp===null?null:m.side*(1-lp/row.avg)*100;
+  const entryDistance=lp===null?null:m.side*(1-lp/entry)*100;
+  const atRisk=lp!==null&&entryDistance<=0;
+  let warning='';
+  if(priorCrossed)warning='Добор за предыдущей ликвидацией или на её уровне.';
+  else if(blocked)warning='Условный шаг: предыдущий добор за ликвидацией.';
+  else if(unknown)warning='Не проверен один из предыдущих шагов.';
+  else if(atRisk)warning='Цена входа на уровне ликвидации или за ним.';
+  else if(lp===null)warning='Нет положительной конечной цены в модели.';
+  else warning='Оценка при исполнении по этой цене.';
+  if(atRisk)blocked=true;
+  const result={lp,distance,entry,extra:totalExtra,warning,alert:blocked||unknown||lp===null};
+  prev=result;last=result;return result;
+ });
+ const risky=rows.flatMap((r,i)=>r?.alert||r?.error?[i+1]:[]);
+ const warned=risky.length?' Входы: '+risky.join(', ')+'.':'';
+ return {rows,extra:extraUnknown?null:totalExtra,capital:extraUnknown?null:m.capital+totalExtra,last,status:blocked?'⚠ По модели добор может не успеть исполниться до ликвидации.'+warned+' Последующие шаги условны.':unknown?'⚠ Один или несколько шагов нельзя проверить.'+warned:risky.length?'⚠ Для отдельных шагов нет положительной цены ликвидации в модели.'+warned:''};
+}
+function atPrice(m,price,fraction=1){
+ if(!positive(price)||!safe(fraction)||fraction<0||fraction>1+EPS)throw Error('Некорректная цена или доля.');
+ const q=m.qty*fraction,gross=m.inverse?m.side*q*(1/m.avg-1/price):m.side*q*(price-m.avg);
+ const exitFee=(m.inverse?q/price:q*price)*m.fo,entryFee=m.fee*fraction,funding=m.funding*fraction;let net=gross-entryFee-exitFee+funding;const scale=Math.abs(gross)+Math.abs(entryFee)+Math.abs(exitFee)+Math.abs(funding);if(Math.abs(net)<=scale*1e-14)net=0;const ret=100*net/m.capital;
+ if(![gross,exitFee,entryFee,net,ret].every(safe))throw Error('Результат вне допустимого диапазона.');
+ return {q,gross,exitFee,entryFee,funding,net,ret};
+}
+function calcExits(m,exits){
+ let fraction=0,net=0;const rows=[];
+ for(const [i,r] of exits.entries()){
+  if(String(r.targetPct??'').trim()&&!positive(parse(r.price)))throw Error('Выход №'+(i+1)+': проверьте процент от средней цены — цена выхода должна быть положительной.');
+  if(!String(r.price).trim()&&!String(r.pct).trim()){rows.push(null);continue;}
+  const price=parse(r.price),p=parse(r.pct);
+  if(!positive(price)||!positive(p)||p>100)throw Error('Выход №'+(i+1)+': укажите положительную цену и долю от 0 до 100%.');
+  const f=p/100;
+  if(fraction+f>1+EPS)throw Error('Выход №'+(i+1)+': суммарная доля закрытия превышает 100%.');
+  const result=atPrice(m,price,Math.min(f,1-fraction));fraction=Math.min(1,fraction+f);net+=result.net;
+  if(!safe(net))throw Error('Слишком большой итог по выходам.');
+  rows.push({...result,remaining:Math.max(0,m.qty*(1-fraction))});
+ }
+ return {rows,fraction,net,remaining:Math.max(0,m.qty*(1-fraction)),ret:100*net/m.capital};
+}
+function makeLadder(price,step,count,size,side){
+ if(!positive(price)||!positive(size)||!positive(step)||!Number.isInteger(count)||count<1||count>MAX)throw Error('Укажите положительные цену, шаг, размер и количество входов от 1 до '+MAX+'.');
+ return Array.from({length:count},(_,i)=>{const level=price*(1+(side==='short'?1:-1)*step/100*i);if(!positive(level))throw Error('При таком шаге один из уровней ≤ 0. Уменьшите шаг или число входов.');return {price:stringify(level),size:stringify(size)}});
+}
+let state=clone(DEFAULT),lastModel=null,lastScenario=null,frame=0,storeEnabled=true,entryControls=[],exitControls=[];
+function validated(raw){
+ if(!raw||typeof raw!=='object'||!['spot','linear','inverse'].includes(raw.mode)||!['long','short'].includes(raw.side)||!['quote','base'].includes(raw.unit)||!Array.isArray(raw.entries)||!Array.isArray(raw.exits)||raw.entries.length>MAX||raw.exits.length>MAX)throw Error('Неверный формат плана.');
+ const dst={};
+ const field=(v,max=80)=>{if(typeof v!=='string'&&typeof v!=='number')throw Error('Некорректные данные плана.');const s=String(v);if(s.length>max)throw Error('Слишком длинное значение.');return s};
+ for(const k of FIELDS)dst[k]=field((RISK_FIELDS.includes(k)||k==='marginMode'||k==='scenarioTarget')?(raw[k]??DEFAULT[k]):raw[k],k==='pair'?40:80);
+ if(!['isolated','cross','portfolio'].includes(dst.marginMode))throw Error('Неверный режим маржи.');
+ dst.entries=raw.entries.map(r=>({price:field(r?.price),size:field(r?.size),step:field(r?.step??''),...Object.fromEntries(ROW_RISK.map(k=>[k,field(r?.[k]??'')]))}));dst.exits=raw.exits.map(r=>({price:field(r?.price),pct:field(r?.pct),targetPct:field(r?.targetPct??'')}));
+ if(dst.mode==='spot'){dst.side='long';dst.leverage='1';}if(dst.mode==='inverse')dst.unit='quote';
+ if(dst.entries.length)dst.entries[0].step='';
+ return dst;
+}
+function setValue(id,text,value){const el=$(id);el.textContent=text;el.classList.remove('profit','loss');if(sign(value))el.classList.add(sign(value));}
+function status(text,error=false){$('saveStatus').textContent=text;$('saveStatus').className=error?'error':'status';}
+function message(id,text){$(id).textContent=text;$(id).hidden=!text;}
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(state));status('✓ План сохранён в этом браузере.');storeEnabled=true}catch(e){storeEnabled=false;status('Автосохранение недоступно. Скачайте JSON, чтобы сохранить план.',true)}}
+function syncMode(){
+ const {base,quote}=currencies(state.pair),inv=state.mode==='inverse',spot=state.mode==='spot',s=inv?base:quote,unit=inv||state.unit==='quote'?quote:base;
+ $('side').disabled=spot;$('leverage').disabled=spot;$('unit').disabled=inv;$('fundingWrap').hidden=spot;
+ $('unit').options[0].textContent=inv?'Номинал контрактов':'Сумма ордера, '+quote;$('unit').options[1].textContent='Количество, '+base;
+ for(const id of ['entryPriceUnit','exitPriceUnit','scenarioUnit'])$(id).textContent=quote;
+ for(const id of ['entrySizeUnit','ladderUnit'])$(id).textContent=unit;
+ $('fundingUnit').textContent=s;
+ $('liquidationSection').hidden=spot;$('liqHead').hidden=spot;$('marginModeWrap').hidden=spot;
+ for(const id of ['extraUnit','deductUnit','rowDeductUnit'])$(id).textContent=s;
+ const iso=state.marginMode==='isolated';$('riskDetails').hidden=!iso;$('riskSummary').hidden=!iso;
+ for(const k of RISK_FIELDS)$(k).disabled=!iso;
+ $('liqFee').placeholder='Авто: '+state.feeOut+' % (комиссия выхода)';
+ const fmtRate=v=>Number.isFinite(parse(v))?pct(parse(v)):'не задана';
+ const autoMmr=!String(state.mmr??'').trim();
+ const autoFee=!String(state.liqFee??'').trim();
+ const deduction=String(state.mmDeduction??'').trim()||'0';
+ const overrides=state.entries.some(r=>String(r.rowMmr??'').trim()||String(r.rowDeduction??'').trim());
+ $('riskAssumptions').textContent='Условная оценка, не цена с биржи: изолированная маржа; MMR '+(autoMmr?'0,5 % (условно)':fmtRate(state.mmr))+'; тейкер '+(autoFee?fmtRate(state.feeOut)+' (как комиссия выхода)':fmtRate(state.liqFee))+'; вычет '+(Number.isFinite(parse(deduction))?money(parse(deduction),s):'не задан')+'. '+(overrides?'На отдельных шагах заданы свои параметры. ':'')+'Реальный уровень может отличаться; сверяйте цену маркировки (Mark Price) и параметры риска на бирже.';
+ for(const tr of $('entries').rows)for(const td of tr.querySelectorAll('[data-out]'))if(td.dataset.out==='lp')td.hidden=spot;
+ $('stepHint').textContent='Введите цену добора или его шаг от предыдущего входа. 5 означает на 5% '+(spot||state.side==='long'?'ниже':'выше')+' предыдущей цены; отрицательное число — в обратную сторону. Цена, заданная шагом, пересчитывается при изменении предыдущего входа.';
+ $('exitTargetHint').textContent='Введите цену выхода или процент от средней цены всех входов. Например, 5 — цена на 5% '+(spot||state.side==='long'?'выше':'ниже')+' средней; минус — в обратную сторону. Это изменение цены, не доходность. При изменении средней цены цели по процентам пересчитываются, а заданные вручную цены остаются фиксированными. Доля закрытия вводится отдельно.';
+ $('marginLabel').textContent=spot?'Стоимость входов':'Начальная маржа (оценка)';
+ $('modeHint').textContent=inv?'Inverse: размер входа — номинал в '+quote+', не количество монет и не маржа. Прибыль, комиссии и обеспечение рассчитываются в '+base+'.':spot?'Spot: только покупка, без плеча. Цена — в '+quote+' за одну '+base+'.':'Linear: размер ордера — номинал в '+quote+' либо количество '+base+', не маржа. Прибыль и комиссии рассчитываются в '+quote+'.';
+ $('feeHint').textContent=spot?'Комиссии моделируются в валюте котировки (не в купленной монете или стороннем токене).':'Комиссии моделируются в валюте расчёта. Funding — суммарная оценка для всей позиции (− расход, + доход).';
+ $('capitalHint').textContent='* '+(spot?'Стоимость покупок плюс комиссии входа.':'Расчётная начальная маржа (стоимость позиции / плечо) плюс комиссии входа; без резерва на выход и дополнительного обеспечения.');
+}
+function appendCell(tr,txt,cls=''){let td=document.createElement('td');td.textContent=txt;td.className=cls;tr.append(td);return td;}
+// The percentage step is stored only when it is the user's chosen price source.
+// Otherwise the percentage is derived from the manually specified price.
+function syncEntrySteps(activeInput){
+ const direction=state.mode==='spot'||state.side==='long'?-1:1;
+ let previous=null;
+ for(const [i,r] of state.entries.entries()){
+  const controls=entryControls[i];
+  if(i===0&&String(r.step??'').trim())r.step='';
+  const relative=!!String(r.step??'').trim();
+  if(relative){
+   const delta=parse(r.step);
+   const price=positive(previous)&&safe(delta)?previous*(1+direction*delta/100):NaN;
+   r.price=positive(price)?stringify(price):'';
+  }
+  const p=parse(r.price);
+  const derivedStep=positive(previous)&&positive(p)?stringify(Number((direction*(p/previous-1)*100).toPrecision(8))):'';
+  if(controls){
+   if(controls.price!==activeInput&&controls.price.value!==r.price)controls.price.value=r.price;
+   controls.price.dataset.derived=String(relative);
+   controls.price.title=relative?'Цена рассчитана по шагу. Введите цену вручную, чтобы зафиксировать её.':'Цена задана вручную';
+   if(controls.step!==activeInput)controls.step.value=relative?r.step:derivedStep;
+   controls.step.disabled=i===0;
+   controls.step.dataset.derived=String(!relative&&!!derivedStep);
+   controls.step.title=i===0?'Первый вход задаётся ценой':relative?'Шаг задан вручную, цена пересчитывается автоматически':'Введите шаг в процентах от предыдущего входа';
+  }
+  if(positive(p))previous=p;
+  else if(relative||String(r.price??'').trim()||String(r.size??'').trim())previous=null;
+ }
+}
+// The last edited field determines the price source: manual price or percentage.
+function syncExitTargets(m,activeInput){
+ const avg=m?.avg,side=m?.side;
+ const resolve=(price,target,controls,writePrice)=>{
+  const relative=!!String(target??'').trim();
+  if(relative){
+   const delta=parse(target),p=positive(avg)&&safe(delta)?avg*(1+side*delta/100):NaN;
+   price=positive(p)?stringify(p):'';writePrice(price);
+  }
+  const p=parse(price),derived=positive(avg)&&positive(p)?stringify(Number((side*(p/avg-1)*100).toPrecision(8))):'';
+  if(!controls)return;
+  if(controls.price!==activeInput)controls.price.value=price;
+  controls.price.dataset.derived=String(relative);
+  controls.price.title=relative?'Цена рассчитана от средней. Введите цену вручную, чтобы зафиксировать уровень.':'Цена задана вручную';
+  if(controls.targetPct!==activeInput)controls.targetPct.value=relative?target:derived;
+  controls.targetPct.dataset.derived=String(!relative&&!!derived);
+  controls.targetPct.title=relative?'Процент задан вручную; цена автоматически пересчитывается от средней':'Введите процент от средней цены';
+ };
+ for(const [i,r] of state.exits.entries())resolve(r.price,r.targetPct,exitControls[i],p=>{r.price=p});
+ resolve(state.scenario,state.scenarioTarget,{price:$('scenario'),targetPct:$('scenarioTarget')},p=>{state.scenario=p});
+}
+function makeRows(kind){
+ const isEntry=kind==='entries',body=$(kind),rows=state[kind];body.replaceChildren();
+ if(isEntry){entryControls=[];if(rows.length)rows[0].step='';}else exitControls=[];
+ for(const [i,r] of rows.entries()){
+  const tr=document.createElement('tr');appendCell(tr,String(i+1),'row-index');const controls={};
+  for(const key of isEntry?['price','size']:['price','targetPct','pct']){
+   const cell=appendCell(tr,'',isEntry?'entry-input':key==='targetPct'?'step-input':'exit-input'),input=document.createElement('input');input.type='text';input.inputMode='decimal';input.value=r[key]??'';input.placeholder=key==='price'?'Цена':key==='size'?'Размер':key==='targetPct'?'Напр. 5':'Доля, %';input.maxLength=80;input.setAttribute('aria-label',(isEntry?'Вход ':'Выход ')+(i+1)+' · '+(key==='targetPct'?'От средней цены, %':input.placeholder));input.addEventListener('input',()=>{r[key]=input.value;if(key==='price'){if(isEntry)r.step='';else r.targetPct='';}recalc(input);persist()});if(key==='targetPct')input.addEventListener('blur',()=>syncExitTargets(lastModel));cell.append(input);controls[key]=input;
+  }
+  if(isEntry){
+   const td=appendCell(tr,'','step-input'),input=document.createElement('input');input.type='text';input.inputMode='decimal';input.maxLength=80;input.placeholder=i===0?'—':'Напр. 5';input.value=r.step??'';input.disabled=i===0;input.setAttribute('aria-label','Вход '+(i+1)+' · Шаг от предыдущего, %');
+   input.addEventListener('input',()=>{r.step=input.value;recalc(input);persist()});input.addEventListener('blur',()=>syncEntrySteps());td.append(input);controls.step=input;entryControls.push(controls);
+  }else exitControls.push(controls);
+  for(const key of isEntry?['delta','qty','avg','capital','lp']:['q','gross','net','remaining']){const td=appendCell(tr,'—','numeric');td.dataset.out=key;}
+  const cell=appendCell(tr,''),del=document.createElement('button');del.type='button';del.textContent='×';del.className='small danger';del.setAttribute('aria-label','Удалить '+(isEntry?'вход ':'выход ')+(i+1));del.onclick=()=>{rows.splice(i,1);makeRows(kind);recalc();persist()};cell.append(del);body.append(tr);
+ }
+ if(isEntry)makeRiskRows();
+}
+function makeRiskRows(){
+ const body=$('riskRows');body.replaceChildren();
+ for(const [i,r] of state.entries.entries()){
+  const tr=document.createElement('tr');appendCell(tr,String(i+1),'row-index');
+  appendCell(tr,'—').dataset.out='entry';
+  for(const [k,placeholder,label] of [['extra','0','Дополнительная маржа'],['rowMmr','Общий','MMR, %'],['rowDeduction','Общий','Вычет поддерживающей маржи']]){
+   const td=appendCell(tr,''),input=document.createElement('input');input.type='text';input.inputMode='decimal';input.maxLength=80;input.value=r[k]??'';input.placeholder=placeholder;input.setAttribute('aria-label','Вход '+(i+1)+' · '+label);input.addEventListener('input',()=>{r[k]=input.value;recalc();persist()});td.append(input);
+  }
+  for(const key of ['lp','distance','warning'])appendCell(tr,'—','numeric').dataset.out=key;
+  body.append(tr);
+ }
+}
+function drawRisk(m){
+ const result=m?calcLiquidations(m,state):{rows:[],status:''};
+ const renderLP=r=>r?.error?'—':r&&r.lp===null?'Нет уровня в модели':positive(r?.lp)?'≈ '+format(Number(r.lp.toPrecision(6)),10)+' '+m.quote:'—';
+ for(const [i,tr] of Array.from($('entries').rows).entries()){
+  const r=result.rows[i];
+  for(const td of tr.querySelectorAll('[data-out]'))if(td.dataset.out==='lp'){td.textContent=(r?.alert||r?.error?'⚠ ':'')+renderLP(r);td.title=r?.error||r?.warning||result.status||'';td.classList.remove('risk-warn');if(r?.alert||r?.error)td.classList.add('risk-warn');}
+ }
+ for(const [i,tr] of Array.from($('riskRows').rows).entries()){
+  const r=result.rows[i];
+  for(const td of tr.querySelectorAll('[data-out]')){
+   const k=td.dataset.out;
+   td.textContent=k==='entry'?money(m?.rows[i]?parse(state.entries[i].price):null,m?.quote):k==='lp'?renderLP(r):k==='distance'?pct(r?.distance):r?.error||r?.warning||'—';
+   td.classList.remove('risk-warn');if((k==='warning'||k==='lp'||k==='distance')&&(r?.alert||r?.error))td.classList.add('risk-warn');
+  }
+ }
+ setValue('extraTotal',money(result.extra,m?.settle),null);
+ setValue('riskCapital',money(result.capital,m?.settle),null);
+ setValue('lastLiq',renderLP(result.last),null);
+ setValue('lastDistance',pct(result.last?.distance),null);
+ $('liqStatus').textContent=result.status||(!m&&state.mode!=='spot'?'Заполните корректные цены и размеры входов.':'');
+ $('liqStatus').className='risk-status'+(result.status?.startsWith('⚠')?' risk-warn':'');
+}
+function drawRows(kind,data,model){
+ const isEntry=kind==='entries';
+ Array.from($(kind).rows).forEach((tr,i)=>{
+  const row=data?.[i];for(const cell of tr.querySelectorAll('[data-out]')){
+   const key=cell.dataset.out,v=row?.[key];cell.textContent=!row||!model?'—':key==='delta'?pct(v):money(v,key==='qty'||key==='q'||key==='remaining'?model.positionUnit:key==='avg'?model.quote:model.settle);
+   cell.classList.remove('profit','loss');if((key==='gross'||key==='net')&&sign(v))cell.classList.add(sign(v));
+  }
+ });
+}
+function clearOutputs(){
+ for(const id of ['totalQty','avg','margin','capital','notional','entryFees','breakeven','beDelta','closePct','remaining','exitNet','exitReturn','scenarioNet','scenarioReturn','scenarioGross','scenarioFees','combinedNet','combinedReturn','combinedQty'])setValue(id,'—',null);
+ $('combinedBox').hidden=true;drawRows('entries');drawRows('exits');lastModel=null;lastScenario=null;drawRisk(null);$('chartUnit').textContent='';message('exitError','');message('scenarioError','');
+}
+function recalc(activeInput){
+ syncEntrySteps(activeInput);syncMode();clearOutputs();let m;
+ try{m=calcEntries(state);message('entryError','')}catch(e){message('entryError',e.message);syncExitTargets(null,activeInput);scheduleChart();return;}
+ lastModel=m;syncExitTargets(m,activeInput);drawRows('entries',m.rows,m);drawRisk(m);$('chartUnit').textContent='Прибыль в '+m.settle+' · цена выхода в '+m.quote;
+ for(const [id,v,u] of [['totalQty',m.qty,m.positionUnit],['avg',m.avg,m.quote],['margin',m.margin,m.settle],['capital',m.capital,m.settle],['notional',m.nominal,m.quote],['entryFees',m.fee,m.settle],['breakeven',m.be,m.quote]])setValue(id,money(v,u),null);
+ setValue('beDelta',m.be?pct(100*(m.be/m.avg-1)):'—',null);
+ let exits=null,scenario=null;
+ try{exits=calcExits(m,state.exits);drawRows('exits',exits.rows,m);setValue('closePct',pct(100*exits.fraction),null);setValue('remaining',money(exits.remaining,m.positionUnit),null);setValue('exitNet',money(exits.net,m.settle),exits.net);setValue('exitReturn',pct(exits.ret),exits.ret);}catch(e){message('exitError',e.message)}
+ try{if(String(state.scenarioTarget??'').trim()&&!positive(parse(state.scenario)))throw Error('Проверьте процент от средней цены — цена выхода должна быть положительной.');if(String(state.scenario??'').trim()){const p=parse(state.scenario);if(!positive(p))throw Error('Введите положительную цену выхода.');scenario=atPrice(m,p);lastScenario=p;setValue('scenarioNet',money(scenario.net,m.settle),scenario.net);setValue('scenarioReturn',pct(scenario.ret),scenario.ret);setValue('scenarioGross',money(scenario.gross,m.settle),scenario.gross);setValue('scenarioFees',money(scenario.entryFee+scenario.exitFee,m.settle),null);
+ if(exits&&exits.fraction>0&&exits.fraction<1-EPS){const rest=atPrice(m,p,1-exits.fraction),net=exits.net+rest.net;setValue('combinedNet',money(net,m.settle),net);setValue('combinedReturn',pct(net/m.capital*100),net);setValue('combinedQty',money(exits.remaining,m.positionUnit),null);$('combinedBox').hidden=false;}}
+ }catch(e){message('scenarioError',e.message)}
+ scheduleChart();
+}
+function scheduleChart(){if(frame)return;frame=requestAnimationFrame(()=>{frame=0;try{drawChart()}catch(e){$('chartHint').textContent='График недоступен для этого диапазона; используйте числовые итоги.'}})}
+function drawChart(){
+ const canvas=$('chart'),w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;
+ const d=Math.min(window.devicePixelRatio||1,2.5),cw=Math.round(w*d),ch=Math.round(h*d);if(canvas.width!==cw||canvas.height!==ch){canvas.width=cw;canvas.height=ch;}
+ const ctx=canvas.getContext('2d');if(!ctx)throw Error('Canvas недоступен');ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,w,h);
+ ctx.font='12px system-ui,Arial,sans-serif';ctx.fillStyle='#a5b3cd';
+ const m=lastModel;if(!m){$('chartHint').textContent='График появится после заполнения параметров входов.';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('Укажите корректные параметры входов',w/2,h/2);return;}
+ const prices=[m.avg,...m.used.map(r=>r.price),...state.exits.map(r=>parse(r.price)).filter(positive),lastScenario,m.be].filter(positive);
+ let x0=Math.min(...prices)*.9,x1=Math.max(...prices)*1.1;if(!positive(x0)||!positive(x1)||x1<=x0)throw Error('range');
+ const series=Array.from({length:101},(_,i)=>{const p=x0+(x1-x0)*i/100;return [p,atPrice(m,p).net]});let y0=Math.min(0,...series.map(p=>p[1])),y1=Math.max(0,...series.map(p=>p[1]));
+ let span=y1-y0;if(!safe(span))throw Error('range');if(!(span>0)){y0=-.01;y1=.01;span=.02;}
+ const raw=span/4,mag=10**Math.floor(Math.log10(raw))||raw,k=raw/mag,step=(k<=1?1:k<=2?2:k<=2.5?2.5:k<=5?5:10)*mag;
+ if(!positive(step))throw Error('range');
+ y0=Math.floor(y0/step)*step;y1=Math.ceil(y1/step)*step;
+ if(y0===0)y0=-step*.16;if(y1===0)y1=step*.16;
+ const tickets=[];for(let i=Math.ceil(y0/step-1e-8);i<=Math.floor(y1/step+1e-8)&&tickets.length<12;i++)tickets.push(i*step);
+ const axis=v=>format(v,Math.max(0,Math.min(10,Math.ceil(-Math.log10(step))+1)));
+ const width=Math.max(...tickets.map(v=>ctx.measureText(axis(v)).width)),left=Math.max(44,Math.min(w*.38,width+14)),right=w-15,top=16,bottom=h-32;if(right<=left)return;
+ const px=p=>left+(p-x0)/(x1-x0)*(right-left),py=v=>bottom-(v-y0)/(y1-y0)*(bottom-top);
+ ctx.textAlign='right';ctx.textBaseline='middle';for(const val of tickets){const y=py(val);ctx.fillStyle='#a5b3cd';ctx.fillText(axis(val),left-7,y);ctx.strokeStyle='#293651';ctx.beginPath();ctx.moveTo(left,y);ctx.lineTo(right,y);ctx.stroke();}
+ ctx.strokeStyle='#8090ac';ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(left,py(0));ctx.lineTo(right,py(0));ctx.stroke();ctx.setLineDash([]);
+ ctx.beginPath();ctx.moveTo(px(series[0][0]),py(0));for(const [p,v] of series)ctx.lineTo(px(p),py(v));ctx.lineTo(right,py(0));ctx.closePath();ctx.fillStyle='#6b9fff26';ctx.fill();
+ ctx.beginPath();for(const [i,[p,v]] of series.entries()){if(i)ctx.lineTo(px(p),py(v));else ctx.moveTo(px(p),py(v));}ctx.strokeStyle='#8ebeff';ctx.lineWidth=2;ctx.stroke();ctx.lineWidth=1;
+ for(const [p,color] of [[m.be,'#57dda0'],[lastScenario,'#f8cb7c']])if(positive(p)&&p>=x0&&p<=x1){ctx.fillStyle=color;ctx.beginPath();ctx.arc(px(p),py(atPrice(m,p).net),4.5,0,Math.PI*2);ctx.fill();}
+ ctx.fillStyle='#a5b3cd';ctx.textBaseline='top';const n=w<500?3:5;for(let i=0;i<n;i++){const p=x0+(x1-x0)*i/(n-1);ctx.textAlign=i===0?'left':i===n-1?'right':'center';ctx.fillText(format(p,Math.max(0,Math.min(10,Math.ceil(-Math.log10((x1-x0)/(n-1)))+1))),px(p),bottom+10);}
+ $('chartHint').textContent='Зелёная точка — безубыток (если достижим), жёлтая — выбранная цена сценария. Это расчёт всей позиции, а не прогноз движения цены.';
+}
+function apply(next){state=next;for(const k of FIELDS)$(k).value=state[k]??'';makeRows('entries');makeRows('exits');recalc()}
+function changeUnit(next){
+ const prev=state.unit;if(prev===next)return true;
+ const changes=[];
+ for(const row of state.entries){
+  if(!String(row.size).trim())continue;
+  const p=parse(row.price),s=parse(row.size),converted=next==='quote'?s*p:s/p;
+  if(!positive(p)||!positive(s)||!positive(converted)){message('entryError','Заполните корректные цены и размеры перед сменой единицы объёма.');return false;}
+  changes.push([row,stringify(converted)]);
+ }
+ for(const [row,value] of changes)row.size=value;
+ state.unit=next;makeRows('entries');return true;
+}
+function changeMode(mode){const prev=state.mode;if(mode==='inverse'&&state.unit==='base'&&!changeUnit('quote')){$('mode').value=prev;return false;}state.mode=mode;if(mode==='spot'){state.side='long';state.leverage='1';}else if(prev==='spot'){state.leverage='1';}$('unit').value=state.unit;$('side').value=state.side;$('leverage').value=state.leverage;return true;}
+function clearRiskParameters(){
+ for(const k of RISK_FIELDS){state[k]=DEFAULT[k];$(k).value=state[k];}
+ for(const row of state.entries)for(const k of ROW_RISK)row[k]='';
+ makeRows('entries');
+}
+for(const k of FIELDS){$(k).addEventListener(['mode','side','unit','marginMode'].includes(k)?'change':'input',()=>{const v=$(k).value;if(k==='mode'){const prev=state.mode;if(!changeMode(v))return;if(prev!==state.mode)clearRiskParameters();}else if(k==='unit'){if(!changeUnit(v)){$('unit').value=state.unit;return;}}else if(k==='pair'){const prev=state.pair;state[k]=v;if(prev.trim().toUpperCase()!==v.trim().toUpperCase())clearRiskParameters();}else {state[k]=v;if(k==='scenario')state.scenarioTarget='';}recalc($(k));persist()});}
+$('scenarioTarget').addEventListener('blur',()=>syncExitTargets(lastModel));
+function add(kind){if(state[kind].length>=MAX){message(kind==='entries'?'entryError':'exitError','Максимум '+MAX+' строк.');return;}state[kind].push(kind==='entries'?{price:'',size:''}:{price:'',pct:''});makeRows(kind);recalc();persist();const last=$(kind).lastElementChild;last?.querySelector('input')?.focus();}
+$('addEntry').onclick=()=>add('entries');$('addExit').onclick=()=>add('exits');
+$('fillRest').onclick=()=>{if(!state.exits.length){add('exits')}const rows=state.exits,prior=rows.slice(0,-1).reduce((s,r)=>s+(String(r.pct).trim()?parse(r.pct):0),0);if(!Number.isFinite(prior)||prior<0||prior>=100){message('exitError','Сначала проверьте доли предыдущих выходов: должен оставаться незакрытый объём.');return;}rows[rows.length-1].pct=stringify(100-prior);makeRows('exits');recalc();persist()};
+$('generate').onclick=()=>{try{const rows=makeLadder(parse($('ladderPrice').value),parse($('ladderStep').value),parse($('ladderCount').value),parse($('ladderSize').value),state.side);if(state.entries.some(r=>r.price.trim()||r.size.trim()||String(r.step??'').trim())&&!confirm('Заменить текущую лесенку входов?'))return;state.entries=rows;makeRows('entries');message('ladderError','');recalc();persist()}catch(e){message('ladderError',e.message)}};
+$('example').onclick=()=>{if(confirm('Заменить текущий план демонстрационным примером?')){apply(clone(DEFAULT));persist()}};
+$('reset').onclick=()=>{if(confirm('Очистить все входы, выходы и параметры текущего плана?')){const blank=clone(DEFAULT);blank.pair='';blank.scenario='';blank.entries=[{price:'',size:''}];blank.exits=[{price:'',pct:''}];apply(blank);persist()}};
+$('save').onclick=()=>{try{const payload={format:'finraschet-trade-planner',version:1,plan:state};const url=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='finraschet-plan-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);status('JSON подготовлен для скачивания.')}catch(e){status('Не удалось скачать JSON: '+e.message,true)}};
+$('load').onclick=()=>$('file').click();$('file').onchange=async e=>{const f=e.target.files?.[0];e.target.value='';if(!f)return;try{if(f.size>1000000)throw Error('Слишком большой файл.');const obj=JSON.parse(await f.text());if(obj.format!=='finraschet-trade-planner'||obj.version!==1)throw Error('Это не архив планировщика.');const next=validated(obj.plan);if(confirm('Заменить текущий план данными из файла?')){apply(next);persist();status('✓ План загружен из JSON.')}}catch(e){status('Ошибка загрузки: '+e.message,true)}};
+if(typeof ResizeObserver==='function'){const observer=new ResizeObserver(scheduleChart);observer.observe($('chart'))}else window.addEventListener('resize',scheduleChart);
+try{const raw=localStorage.getItem(KEY);if(raw)state=validated(JSON.parse(raw));apply(state);status(raw?'✓ Сохранённый план восстановлен.':'Демонстрационный пример. Измените цены и объёмы для своего плана.')}catch(e){apply(clone(DEFAULT));status('Не удалось восстановить сохранённый план. Скачивайте JSON для резервной копии.',true)}
+</script>
+</body></html>
